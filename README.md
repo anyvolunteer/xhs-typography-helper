@@ -1,10 +1,10 @@
 # 小红书阅读排版助手（XHS Typography Helper）v1.1.0
 
 [![Version](https://img.shields.io/badge/version-v1.1.0-ff2442.svg)](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0)
-[![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Tampermonkey-blue.svg)](#安装方式)
+[![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Tampermonkey-blue.svg)](#如何使用--how-to-use)
 [![Privacy](https://img.shields.io/badge/privacy-100%25%20Local-16a34a.svg)](PRIVACY.md)
 
-专为小红书网页端（`https://www.xiaohongshu.com/*`）打造的阅读排版增强工具。解决桌面网页端阅读长文笔记时右侧文字栏偏窄、大段文字密集堆叠、字号偏小、缺少呼吸间距及评论区难筛选作者回复等痛点，同时提供 **Chrome / Edge 浏览器扩展（Manifest V3）** 与 **油猴脚本（Tampermonkey / Violentmonkey）** 两种安装形态。
+专为小红书网页端（`https://www.xiaohongshu.com/*`）打造的阅读排版增强工具。解决桌面网页端阅读长文笔记时右侧文字栏偏窄、大段文字密集堆叠、字号偏小、缺少呼吸间距及评论区难筛选作者回复等痛点，同时提供 **Chrome / Edge 浏览器扩展（Manifest V3，已真机实测）** 与 **油猴脚本（Tampermonkey / Violentmonkey，⚠️ 尚未真机测试）** 两种安装形态。
 
 > 本文档说明与全部截图均基于真实登录态桌面 Chrome 浏览器的小红书现场实测页面（以长文笔记《十八岁那年发誓此生会成为快乐的苏格拉底》为主要演示对象）。
 
@@ -13,7 +13,7 @@
 ## 目录
 
 - [两个版本如何选择？](#两个版本如何选择)
-- [安装方式](#安装方式)
+- [如何使用 / How to Use](#如何使用--how-to-use)
 - [优化前后直观对比（Chrome 真机实测）](#优化前后直观对比chrome-真机实测)
 - [新用户 5 步交互式引导全流程](#新用户-5-步交互式引导全流程)
 - [进阶阅读与真实小红书场景实战](#进阶阅读与真实小红书场景实战)
@@ -34,35 +34,43 @@
 
 ---
 
-## 安装方式
+## 如何使用 / How to Use
 
 请前往本仓库的 [**GitHub Releases (v1.1.0)**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0) 下载对应安装包（也可按需从源码自行构建）。
 
-### 方式一：Chrome / Edge 浏览器扩展版（Manifest V3，推荐）
+### 方式一：手动下载扩展压缩包导入（Chrome / Edge，已真机实测推荐）
 
-无需安装任何脚本管理器，适合绝大多数 Chrome / Edge 桌面端用户：
+无需安装任何脚本管理器，已经在真实登录态桌面 Chrome / Edge 环境完整实测，推荐所有用户优先使用此方式：
 
-1. 打开 [**Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0) 页面，下载对应版本的扩展压缩包：
-   - 新手引导版（推荐）：`xhs-typography-extension-guided-v1.1.0.zip`
-   - 日常纯净版：`xhs-typography-extension-v1.1.0.zip`
-2. 将下载的 `.zip` 压缩包**解压到一个固定文件夹**（解压后根目录直接包含 `manifest.json`、`content.js`、`popup.html` 等文件，注意不要删掉该文件夹）。
-3. 在浏览器地址栏打开扩展管理页：
-   - **Chrome**：`chrome://extensions/`
+1. **下载扩展压缩包**：前往 [**Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0)，按需下载一个 `.zip` 文件：
+   - **新手引导版（首次使用推荐）**：`xhs-typography-extension-guided-v1.1.0.zip`
+   - **日常纯净版**：`xhs-typography-extension-v1.1.0.zip`
+2. **解压到本地固定文件夹**：右键将 `.zip` 解压到一个不会被误删的本地文件夹中（注意确认解压后的目录内**直接包含 `manifest.json`**、`content.js`、`popup.html` 等文件）。
+3. **打开浏览器扩展管理页**：在浏览器地址栏输入并回车：
    - **Edge**：`edge://extensions/`
-4. 打开页面右上角的 **「开发者模式」** 开关。
-5. 点击 **「加载已解压的扩展程序」**，选择刚刚解压出来的扩展文件夹即可完成安装。
-6. 建议将扩展图标固定到浏览器工具栏，之后打开或刷新 `https://www.xiaohongshu.com` 即可使用（工具栏弹窗与页面右下角 `Aa 排版` 面板设置实时同步）。
+   - **Chrome**：`chrome://extensions/`
+4. **开启开发者模式**：打开扩展管理页面右上角（或左侧边栏）的 **「开发者模式」** 开关。
+5. **加载扩展文件夹**：点击 **「加载已解压的扩展程序」**，选中第 2 步解压出来的文件夹（即包含 `manifest.json` 的那一层目录）即可完成安装。
+6. **开始使用**：
+   - 建议将扩展图标固定到浏览器工具栏（点击图标即可弹出设置面板，与页面内面板实时同步）。
+   - 打开或刷新 `https://www.xiaohongshu.com`，点击任意一篇笔记：
+     - 若安装的是 **新手引导版**，进入页面约 `350 ms` 后会自动弹出 **5 步交互式引导**，带你认识右下角 **`Aa 排版`** 悬浮按钮并一步步试用核心功能；
+     - 常用快捷键：**`Alt + R`**（开/关排版总开关对比原版）、**`Alt + P`**（纯享文字模式）、**`Alt + W`**（只看作者评论与回复）、**`Alt + M`**（一键开关视频声音）。
 
-### 方式二：油猴脚本版（Tampermonkey / Violentmonkey）
+### 方式二：油猴脚本（Tampermonkey / Violentmonkey）—— ⚠️ 未测试（Untested）
 
-适合已经装有油猴扩展的用户，单文件即装即用：
+> [!WARNING]
+> **⚠️ 注意：油猴脚本版目前尚未经过完整真机实测（Untested）**
+> 本项目虽然同步构建了 `.user.js` 油猴脚本产物，但目前所有真实小红书网页端实测均基于 **方式一（Chrome / Edge 浏览器扩展版）** 完成。如果你在油猴环境下遇到样式注入、快捷键或存储兼容问题，建议优先切换使用 **方式一（扩展压缩包导入）**。
 
-1. 确保浏览器已安装 **Tampermonkey（篡改猴）** 或 **Violentmonkey（暴力猴）**。
-2. 从 [**Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0) 下载对应的 `.user.js` 文件（或直接在仓库 `dist/` 目录获取）：
+如果你希望通过脚本管理器尝试安装，可按以下步骤操作：
+
+1. 确保浏览器已安装 **Tampermonkey（篡改猴）** 或 **Violentmonkey（暴力猴）** 扩展。
+2. 前往 [**Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0) 下载对应的 `.user.js` 脚本文件（也可在仓库 `dist/` 目录获取）：
    - 新手引导版：`xhs-typography-helper-guided.user.js`
    - 日常纯净版：`xhs-typography-helper.user.js`
-3. 打开脚本管理器的「管理面板」→「添加新脚本 / 导入」，将 `.user.js` 内容粘贴保存（或直接将 `.user.js` 文件拖入浏览器扩展管理页面触发安装）。
-4. 打开或刷新 `https://www.xiaohongshu.com`，若为新手引导版，首次进入约 `350 ms` 后会自动弹出 **5 步交互式引导**。
+3. 打开脚本管理器的 **「管理面板」→「实用工具 / 导入」** 导入该 `.user.js` 文件（或将 `.user.js` 拖入浏览器、新建脚本粘贴全部代码并按 `Ctrl + S` 保存）。
+4. 打开或刷新 `https://www.xiaohongshu.com` 即可启用；若遇到任何异常或兼容问题，请切换回 **方式一（扩展 `.zip` 导入）**。
 
 ### 方式三：从源码本地构建
 
