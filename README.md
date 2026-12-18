@@ -11,7 +11,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-08C?style=flat-square" alt="License: MIT" /></a>
 </p>
 
-<h2 align="center">让小红书桌面网页端的长文阅读更舒展</h2>
+<h2 align="center">让小红书网页版的长文阅读更舒展</h2>
 
 <p align="center">
   <b>独立调节正文与评论排版</b>：标题 / 正文字号 · 字重 · 字体 · 行距 · 字间距 · 段落与评论间距<br />
