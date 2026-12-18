@@ -4,6 +4,9 @@
 // @version      1.1.0
 // @description  优化小红书网页端笔记正文与评论区密集排版：支持正文与评论独立调字号/行高/字间距/段落留白、长段智能分段、右侧阅读栏与弹窗加宽、以及读取本机字体或导入本地字体文件。
 // @author       XHS Typography Helper
+// @license      MIT
+// @homepageURL  https://github.com/anyvolunteer/xhs-typography-helper
+// @supportURL   https://github.com/anyvolunteer/xhs-typography-helper/issues
 // @match        https://www.xiaohongshu.com/*
 // @grant        GM_getValue
 // @grant        GM_setValue

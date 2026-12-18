@@ -4,6 +4,7 @@
 [![Edge Add-ons](https://img.shields.io/badge/Edge%20Add--ons-In%20Review-f59e0b.svg)](#如何使用--how-to-use)
 [![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Tampermonkey-blue.svg)](#如何使用--how-to-use)
 [![Privacy](https://img.shields.io/badge/privacy-100%25%20Local-16a34a.svg)](PRIVACY.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 专为小红书网页端（`https://www.xiaohongshu.com/*`）打造的阅读排版增强工具。解决桌面网页端阅读长文笔记时右侧文字栏偏窄、大段文字密集堆叠、字号偏小、缺少呼吸间距及评论区难筛选作者回复等痛点，同时提供 **Chrome / Edge 浏览器扩展（Manifest V3，已真机实测）** 与 **油猴脚本（Tampermonkey / Violentmonkey，⚠️ 尚未真机测试）** 两种安装形态。
 
@@ -235,3 +236,4 @@ node --test tests/typography.test.mjs
 - **用户使用手册（真机实测版 PDF）**：[`xhs-typography-helper-guided/docs/user-manual-2.pdf`](xhs-typography-helper-guided/docs/user-manual-2.pdf)（Typst 源码：[`user-manual-2.typ`](xhs-typography-helper-guided/docs/user-manual-2.typ)）
 - **开发者架构手册 PDF**：[`xhs-typography-helper-guided/docs/developer-manual.pdf`](xhs-typography-helper-guided/docs/developer-manual.pdf)
 - **隐私政策**：[`PRIVACY.md`](PRIVACY.md)
+- **开源协议**：[`LICENSE`](LICENSE)（MIT License）
