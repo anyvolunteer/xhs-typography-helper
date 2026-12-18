@@ -82,14 +82,19 @@
 > **⚠️ 注意：油猴脚本版目前尚未经过完整真机实测（Untested）**
 > 本项目虽然同步构建了 `.user.js` 油猴脚本产物，但目前所有真实小红书网页端实测均基于 **方式一（Chrome / Edge 浏览器扩展版）** 完成。如果你在油猴环境下遇到样式注入、快捷键或存储兼容问题，建议优先切换使用 **方式一（扩展压缩包导入）**。
 
-如果你希望通过脚本管理器尝试安装，可按以下步骤操作：
+请先确保浏览器已安装 **Tampermonkey（篡改猴）** 或 **Violentmonkey（暴力猴）** 扩展，然后任选以下两种来源之一安装：
 
-1. 确保浏览器已安装 **Tampermonkey（篡改猴）** 或 **Violentmonkey（暴力猴）** 扩展。
-2. 前往 [**Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0) 下载对应的 `.user.js` 脚本文件（也可在仓库 `dist/` 目录获取）：
-   - 新手引导版：`xhs-typography-helper-guided.user.js`
-   - 日常纯净版：`xhs-typography-helper.user.js`
-3. 打开脚本管理器的 **「管理面板」→「实用工具 / 导入」** 导入该 `.user.js` 文件（或将 `.user.js` 拖入浏览器、新建脚本粘贴全部代码并按 `Ctrl + S` 保存）。
-4. 打开或刷新 `https://www.xiaohongshu.com` 即可启用；若遇到任何异常或兼容问题，请切换回 **方式一（扩展 `.zip` 导入）**。
+#### 来源一：从 Greasy Fork 社区源安装（仅新手引导版，与 GitHub Raw 自动同步）
+1. 确保已安装 **Tampermonkey（篡改猴）** 或 **Violentmonkey（暴力猴）**；
+2. 打开 Greasy Fork 脚本主页：[**小红书阅读排版助手 · 新手引导版（Greasy Fork #611660）**](https://greasyfork.org/zh-CN/scripts/611660)；
+3. 点击页面上的 **「安装此脚本」** 按钮完成安装；
+4. 打开或刷新 `https://www.xiaohongshu.com` 即可使用（若遇到任何异常或兼容问题，请切换回 **方式一**）。
+
+#### 来源二：从 GitHub 源一键直装 / 手动下载
+- **方式 A（Raw 链接一键直装，推荐）**：在已安装 Tampermonkey / Violentmonkey 的浏览器中直接点击下方链接，即可自动唤起脚本安装页面：
+  - **新手引导版（Raw 直装）**：[`xhs-typography-helper-guided.user.js`](https://raw.githubusercontent.com/anyvolunteer/xhs-typography-helper/main/xhs-typography-helper-guided/dist/xhs-typography-helper-guided.user.js)
+  - **日常纯净版（Raw 直装）**：[`xhs-typography-helper.user.js`](https://raw.githubusercontent.com/anyvolunteer/xhs-typography-helper/main/xhs-typography-helper/dist/xhs-typography-helper.user.js)
+- **方式 B（Releases 手动下载导入）**：前往 [**Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0) 下载 `xhs-typography-helper-guided.user.js` 或 `xhs-typography-helper.user.js` 后，打开脚本管理器的 **「管理面板」→「实用工具 / 导入」** 导入（或拖入浏览器 / 新建脚本粘贴全部代码并按 `Ctrl + S` 保存），随后刷新 `https://www.xiaohongshu.com` 即可。
 
 ### 方式三：从源码本地构建
 
