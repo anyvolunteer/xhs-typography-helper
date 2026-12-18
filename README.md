@@ -15,6 +15,7 @@
 
 ## 目录
 
+- [核心功能](#核心功能)
 - [两个版本如何选择？](#两个版本如何选择)
 - [如何使用 / How to Use](#如何使用--how-to-use)
 - [优化前后直观对比（Chrome 真机实测）](#优化前后直观对比chrome-真机实测)
@@ -23,6 +24,18 @@
 - [快捷键速查表](#快捷键速查表)
 - [常见问题（FAQ）](#常见问题faq)
 - [配套文档与隐私说明](#配套文档与隐私说明)
+
+---
+
+## 核心功能
+
+- **正文与评论区独立调节**：标题字号、正文字号、行高（行距）、字间距、段落间距与评论区排版参数独立可调，互不干扰。
+- **长段文字智能呼吸分段**：按句末标点与超长逗号段落柔和分段，非破坏性保留原生 Vue 节点与作者原文空行，并自动整理文末 `#话题标签`，按 `Alt + R` 可秒级切换还原对比。
+- **纯享文字模式与栏宽自适应**：`Alt + P` 一键隐藏左侧图片居中宽屏读长文（视频笔记自动保护）；支持自由拉宽右侧文字栏与弹窗尺寸，也可开启「不改变栏宽」保留原生动态比例。
+- **多源本机字体调用与字重调节**：支持内置高清中文字体预设、基于 Local Font Access API 扫描本机已安装字体，以及导入本地 `.ttf / .otf / .woff2` 字体（存入 `IndexedDB` 持久生效），支持 `400–600` 字重调节。
+- **护眼底色、微空格与方案保存**：提供 4 种阅读底色（纯白 / 暖米黄 / 淡豆沙绿 / 夜间深灰）、中英文数字自动加微空格（保护 URL），以及最多 3 个自定义保存方案槽位。
+- **互动与效率增强**：支持只看作者评论与回复（`Alt + W`）、一键开关视频声音（`Alt + M`）以及快捷分享给指定好友（Beta，`Alt + 1~4` + `Enter` 发送）。
+- **新手交互式引导（引导版专属）**：首次进入小红书自动启动 5 步手把手交互式引导，后续可随时通过面板右上角 `?` 或扩展弹窗重播。
 
 ---
 
@@ -220,6 +233,5 @@ node --test tests/typography.test.mjs
 ## 配套文档与隐私说明
 
 - **用户使用手册（真机实测版 PDF）**：[`xhs-typography-helper-guided/docs/user-manual-2.pdf`](xhs-typography-helper-guided/docs/user-manual-2.pdf)（Typst 源码：[`user-manual-2.typ`](xhs-typography-helper-guided/docs/user-manual-2.typ)）
-- **用户使用手册（标准版 PDF）**：[`xhs-typography-helper-guided/docs/user-manual.pdf`](xhs-typography-helper-guided/docs/user-manual.pdf)
 - **开发者架构手册 PDF**：[`xhs-typography-helper-guided/docs/developer-manual.pdf`](xhs-typography-helper-guided/docs/developer-manual.pdf)
 - **隐私政策**：[`PRIVACY.md`](PRIVACY.md)
