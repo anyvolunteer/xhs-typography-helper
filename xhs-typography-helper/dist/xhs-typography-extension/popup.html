@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小红书阅读排版助手</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-left">
+        <span class="badge">Aa</span>
+        <div>
+          <div class="title">小红书阅读排版助手</div>
+          <div class="subtitle" id="tabStatus">正在检测当前标签页...</div>
+        </div>
+      </div>
+      <label class="switch" title="总开关">
+        <input type="checkbox" data-bind="enabled" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <div class="presets">
+      <button type="button" class="preset-btn" data-preset="comfortable">舒适阅读</button>
+      <button type="button" class="preset-btn" data-preset="large">大字护眼</button>
+      <button type="button" class="preset-btn" data-preset="compact">紧凑微调</button>
+      <button type="button" class="preset-btn" id="resetBtn">恢复默认</button>
+    </div>
+
+    <div class="saved-bar">
+      <div class="saved-bar-head">
+        <span>我的保存方案（最多 3 个）</span>
+        <span id="savedFeedback" style="color:#ff2442;font-weight:600;"></span>
+      </div>
+      <div class="saved-slots" id="savedSlots"></div>
+      <div class="inline-group hidden" id="renameRow">
+        <input type="text" maxlength="20" placeholder="输入方案名称..." id="renameInput" />
+        <button type="button" class="btn btn-primary" id="confirmRenameBtn">确定</button>
+        <button type="button" class="btn" id="cancelRenameBtn">取消</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn" data-tab="note">正文</button>
+      <button type="button" class="tab-btn" data-tab="comment">评论</button>
+      <button type="button" class="tab-btn" data-tab="font">字体栏宽</button>
+      <button type="button" class="tab-btn" data-tab="share">分享</button>
+      <button type="button" class="tab-btn" data-tab="advanced">高级</button>
+    </div>
+
+    <main class="body">
+      <section class="tab-pane" data-pane="note">
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">纯享文字模式 (Alt+P)</div>
+            <div class="toggle-desc">隐藏左侧图片区，居中宽屏专注阅读长文</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="pureTextMode" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="control-row">
+          <div class="control-top"><span>正文字体大小</span><span class="val" data-val="noteFontSize"></span></div>
+          <input type="range" min="13" max="30" step="1" data-bind="noteFontSize" />
+        </div>
+        <div class="control-row">
+          <div class="control-top"><span>标题字体大小</span><span class="val" data-val="noteTitleSize"></span></div>
+          <input type="range" min="16" max="36" step="1" data-bind="noteTitleSize" />
+        </div>
+        <div class="control-row">
+          <div class="control-top"><span>正文行距（行高）</span><span class="val" data-val="noteLineHeight"></span></div>
+          <input type="range" min="1.2" max="2.8" step="0.05" data-bind="noteLineHeight" />
+        </div>
+        <div class="control-row">
+          <div class="control-top"><span>正文字间距</span><span class="val" data-val="noteLetterSpacing"></span></div>
+          <input type="range" min="-0.02" max="0.25" step="0.01" data-bind="noteLetterSpacing" />
+        </div>
+        <div class="control-row">
+          <div class="control-top"><span>段落间距（留白）</span><span class="val" data-val="noteParaGap"></span></div>
+          <input type="range" min="0" max="32" step="2" data-bind="noteParaGap" />
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">长段文字智能呼吸分段</div>
+            <div class="toggle-desc">遇到完整句号自动分段，缓解大段无换行压迫感</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="smartBreakEnabled" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="control-row" id="smartBreakDetail">
+          <div class="control-top"><span>每段包含句数</span><span class="val" data-val="smartBreakSentences"></span></div>
+          <input type="range" min="1" max="5" step="1" data-bind="smartBreakSentences" />
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">文末 #话题标签 独立整理</div>
+            <div class="toggle-desc">将末尾 #标签 换到下方独立对齐</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="separateHashtags" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">长文短图自适应</div>
+            <div class="toggle-desc">短图保留原比例，长文自动开启加宽与分段</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="autoAdaptByLength" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="tab-pane" data-pane="comment">
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">只看作者评论与回复 (Alt+W)</div>
+            <div class="toggle-desc">仅保留含作者发言的评论楼层，并高亮作者标记</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="onlyAuthorComments" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">独立调节评论区文字</div>
+            <div class="toggle-desc">开启后按下方参数调整评论与回复字号间距</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="commentEnabled" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="control-row">
+          <div class="control-top"><span>评论字体大小</span><span class="val" data-val="commentFontSize"></span></div>
+          <input type="range" min="12" max="26" step="1" data-bind="commentFontSize" />
+        </div>
+        <div class="control-row">
+          <div class="control-top"><span>评论行距（行高）</span><span class="val" data-val="commentLineHeight"></span></div>
+          <input type="range" min="1.2" max="2.6" step="0.05" data-bind="commentLineHeight" />
+        </div>
+        <div class="control-row">
+          <div class="control-top"><span>评论字间距</span><span class="val" data-val="commentLetterSpacing"></span></div>
+          <input type="range" min="-0.02" max="0.2" step="0.01" data-bind="commentLetterSpacing" />
+        </div>
+        <div class="control-row">
+          <div class="control-top"><span>评论条目上下间距</span><span class="val" data-val="commentGap"></span></div>
+          <input type="range" min="4" max="32" step="2" data-bind="commentGap" />
+        </div>
+      </section>
+
+      <section class="tab-pane" data-pane="font">
+        <div class="control-row">
+          <div class="control-top"><span>字体预设选择</span></div>
+          <select data-bind="fontFamilyPreset" id="fontPresetSelect"></select>
+        </div>
+        <div class="control-row">
+          <div class="control-top"><span>字体应用范围</span></div>
+          <select data-bind="fontApplyScope">
+            <option value="all">同时应用到正文与评论区</option>
+            <option value="note-only">仅应用到笔记标题与正文</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <div class="control-top"><span>字体粗细（字重）</span><span class="val" data-val="noteFontWeight"></span></div>
+          <input type="range" min="400" max="600" step="50" data-bind="noteFontWeight" />
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">本机字体资源</div>
+          <div class="inline-group">
+            <button type="button" class="btn btn-primary" id="openPageFontPanelBtn">在页面面板扫描本机字体</button>
+            <label class="btn" style="cursor:pointer;">
+              导入字体文件
+              <input type="file" accept=".ttf,.otf,.woff,.woff2" id="popupFontUpload" style="display:none;" />
+            </label>
+          </div>
+          <div class="inline-group">
+            <input type="text" id="customFontInput" placeholder="输入本机字体名，如 LXGW WenKai" />
+            <button type="button" class="btn" id="applyCustomFontBtn">应用</button>
+          </div>
+          <div class="status-msg" id="fontStatus"></div>
+          <div class="inline-group hidden" id="localFileRow">
+            <span class="status-msg" id="localFileLabel" style="flex:1;"></span>
+            <button type="button" class="btn" id="clearLocalFontBtn">清除</button>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">不改变栏宽（保留小红书原生动态宽度）</div>
+            <div class="toggle-desc">开启后仅优化文字排版，不调整弹窗与侧栏尺寸</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="lockPanelWidth" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="widthControls" style="display:flex;flex-direction:column;gap:11px;">
+          <div class="control-row">
+            <div class="control-top"><span>右侧文字栏宽度</span><span class="val" data-val="panelWidth"></span></div>
+            <input type="range" min="400" max="820" step="10" data-bind="panelWidth" />
+          </div>
+          <div class="control-row">
+            <div class="control-top"><span>笔记弹窗总宽度上限</span><span class="val" data-val="modalMaxWidth"></span></div>
+            <input type="range" min="940" max="1600" step="20" data-bind="modalMaxWidth" />
+          </div>
+          <div class="control-row">
+            <div class="control-top"><span>弹窗高度占比</span><span class="val" data-val="modalHeightVh"></span></div>
+            <input type="range" min="80" max="96" step="1" data-bind="modalHeightVh" />
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-pane" data-pane="share">
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">启用快捷分享给指定好友<span class="beta-badge">Beta</span></div>
+            <div class="toggle-desc">按下 Alt+1~4 自动点开分享并选中对应好友头像</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="shareQuickEnabled" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">选中好友后自动点击「发送」</div>
+            <div class="toggle-desc">关闭时停在确认弹窗，按 Enter 键即可确认发送</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="shareAutoConfirmSend" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="section-box">
+          <div class="inline-group" style="justify-content:space-between;flex-wrap:wrap;">
+            <span class="section-title">好友快捷键绑定（Alt + 1~4）<span class="beta-badge">Beta</span></span>
+            <div class="inline-group">
+              <button type="button" class="btn" id="scanShareBtn">开始探测好友</button>
+              <button type="button" class="btn btn-primary" id="saveShareSlotsBtn">保存</button>
+            </div>
+          </div>
+          <div id="shareSlots" style="display:flex;flex-direction:column;gap:6px;"></div>
+          <div class="status-msg" id="shareScanStatus">提示：先点「开始探测好友」，再去点笔记「分享」打开好友面板；探测完成后列表会自动刷新到此处，点「保存」即可。</div>
+          <div class="contact-chips hidden" id="contactChips"></div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">分享确认弹窗发送快捷键</div>
+          <div class="toggle-row">
+            <div class="toggle-title">启用发送快捷键</div>
+            <label class="switch"><input type="checkbox" data-bind="shareSendEnabled" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-title">Enter 键发送</div>
+            <label class="switch"><input type="checkbox" data-bind="shareSendBindEnter" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-title">Shift + Enter 发送</div>
+            <label class="switch"><input type="checkbox" data-bind="shareSendBindShiftEnter" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-title">顶部显示触发提示</div>
+            <label class="switch"><input type="checkbox" data-bind="shareShowToast" /><span class="slider"></span></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-pane" data-pane="advanced">
+        <div class="section-box">
+          <div class="section-title">护眼阅读底色（仅作用于右侧阅读栏）</div>
+          <div class="theme-grid" id="themeGrid"></div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">中英文 / 数字自动加微空格</div>
+            <div class="toggle-desc">盘古之白效果，消除如“第14个tips”之间的视觉粘连</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="cjkAsciiSpacing" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="control-row" id="adaptDetail">
+          <div class="control-top"><span>长文自适应字数阈值</span><span class="val" data-val="autoAdaptThreshold"></span></div>
+          <input type="range" min="40" max="400" step="20" data-bind="autoAdaptThreshold" />
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">视频声音控制（快捷键 Alt+M）</div>
+          <div class="inline-group">
+            <select data-bind="videoSoundMode" style="flex:1;">
+              <option value="native">跟随小红书原版默认</option>
+              <option value="unmuted">打开视频时自动有声</option>
+              <option value="muted">打开视频时自动静音</option>
+            </select>
+            <button type="button" class="btn" id="toggleVideoSoundBtn">一键切换</button>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">显示页面右下角悬浮按钮</div>
+            <div class="toggle-desc">关闭后仍可通过浏览器右上角扩展图标调节</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="showFab" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <button type="button" class="link-btn" id="openPagePanelBtn">打开页面悬浮面板</button>
+      <span class="hint">Alt+R/P/W/M</span>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

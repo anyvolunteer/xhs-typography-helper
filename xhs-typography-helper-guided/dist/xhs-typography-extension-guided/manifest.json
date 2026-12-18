@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "小红书阅读排版助手（新手引导版）",
+  "version": "1.1.0",
+  "description": "解决小红书网页端文字密集问题：正文与评论区独立调节字号、行高、字间距、长段智能分段、侧栏加宽与本机字体选择。",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.xiaohongshu.com/*"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "小红书阅读排版助手",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.xiaohongshu.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}

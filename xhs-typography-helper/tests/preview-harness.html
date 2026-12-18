@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小红书笔记排版本地预览沙盒</title>
+  <style>
+    /* Approximates Xiaohongshu PC web note modal native tight defaults */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #eceef2;
+      color: #333;
+    }
+    .note-detail-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #noteContainer.note-container {
+      display: flex;
+      width: 938px;
+      height: 718px;
+      background: #fff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.16);
+    }
+    .media-container {
+      width: 538px;
+      background: #f8f6ef;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px;
+      border-right: 1px solid #f0f0f0;
+    }
+    .mock-cover {
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.5;
+      color: #2e2e2e;
+      max-width: 420px;
+    }
+    .interaction-container {
+      width: 400px;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+    }
+    .author-container {
+      height: 72px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #f4f4f4;
+      flex-shrink: 0;
+    }
+    .author-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .avatar-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff758c, #ff7eb3);
+    }
+    .follow-btn {
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid #ff2442;
+      color: #ff2442;
+      background: #fff;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .note-scroller {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+    }
+    #detail-title.title {
+      margin: 0 0 8px 0;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #333;
+    }
+    #detail-desc.desc {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #333;
+    }
+    #detail-desc .tag {
+      color: #13386c;
+      text-decoration: none;
+      margin-right: 4px;
+    }
+    .bottom-container {
+      margin-top: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #f2f2f2;
+      font-size: 12px;
+      color: #999;
+    }
+    .comments-container {
+      padding-top: 14px;
+    }
+    .comments-container .total {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 12px;
+    }
+    .parent-comment {
+      margin-bottom: 12px;
+    }
+    .comment-item {
+      display: flex;
+    }
+    .comment-inner-container {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+    .comment-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #dbeafe;
+      flex-shrink: 0;
+    }
+    .comment-item .right {
+      flex: 1;
+    }
+    .comment-item .name {
+      font-size: 13px;
+      color: #666;
+      text-decoration: none;
+    }
+    .xhs-tag-author {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #fff0f2;
+      color: #ff2442;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .comment-item .content {
+      font-size: 14px;
+      line-height: 1.4;
+      color: #333;
+      margin-top: 2px;
+    }
+    .comment-item .info {
+      font-size: 12px;
+      color: #999;
+      margin-top: 4px;
+    }
+    .reply-container {
+      margin-left: 42px;
+      margin-top: 8px;
+    }
+    .interactions.engage-bar {
+      height: 64px;
+      padding: 12px 20px;
+      border-top: 1px solid #f4f4f4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .fake-input {
+      background: #f5f5f5;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      color: #999;
+      width: 180px;
+    }
+    .share-wrapper {
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid #eee;
+      background: #fff;
+      font-size: 13px;
+    }
+    .share-icon-container {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .share-popup-container {
+      position: fixed;
+      right: 190px;
+      bottom: 96px;
+      width: 288px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+      padding: 14px;
+      z-index: 200;
+      display: none;
+    }
+    .share-popup-container.is-open {
+      display: block;
+    }
+    .xhs-note-share-popup-title {
+      display: block;
+      text-align: center;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .xhs-note-share-popup-contacts-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px 6px;
+      margin-bottom: 12px;
+    }
+    .xhs-note-share-popup-contact-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      text-align: center;
+      padding: 4px 2px;
+      border-radius: 8px;
+    }
+    .xhs-note-share-popup-contact-item--selected {
+      background: #fff0f2;
+      outline: 1.5px solid #ff2442;
+    }
+    .xhs-note-share-popup-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+    }
+    .xhs-note-share-popup-actions {
+      display: flex;
+      justify-content: space-around;
+      padding-top: 10px;
+      border-top: 1px solid #f0f0f0;
+      font-size: 11.5px;
+      color: #555;
+    }
+    .xhs-note-share-popup-footer {
+      display: none;
+      padding-top: 10px;
+      border-top: 1px solid #f0f0f0;
+    }
+    .xhs-note-share-popup-footer.is-open {
+      display: block;
+    }
+    .xhs-note-share-popup-footer-textarea {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 6px;
+      padding: 6px 8px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 12px;
+      resize: none;
+    }
+    .xhs-note-share-popup-footer-action {
+      margin-top: 8px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .xhs-note-share-popup-footer-btn {
+      padding: 7px 18px;
+      border: none;
+      border-radius: 999px;
+      background: #ff2442;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="note-detail-mask">
+    <div id="noteContainer" class="note-container" data-type="normal">
+      <div class="media-container" style="width: var(--undertake-media-width); height: auto; flex-direction:column; gap:16px;">
+        <div class="mock-cover">从我个人追人和被追的角度观察到的男生对你有好感和没好感的区别（？）</div>
+        <video id="video-track" mediatype="video" width="220" height="40" controls style="border-radius:8px;background:#111;"></video>
+      </div>
+
+      <div class="interaction-container">
+        <div class="author-container">
+          <div class="author-info">
+            <div class="avatar-dot"></div>
+            <span>愛愛愛なんて</span>
+          </div>
+          <button class="follow-btn" type="button">关注</button>
+        </div>
+
+        <div class="note-scroller">
+          <div class="note-content">
+            <h1 id="detail-title" class="title">14个防止祸从口出的小tips：男生有好感和没好感的细节</h1>
+            <div id="detail-desc" class="desc">
+              <span class="note-text"><span>第14个tips其实很简单，男生有好感其实挺主动的，而且会主动观察你的状态（线下），一般都会较快找理由添加你的微信，然后研究你的头像微信名打听你的喜好平时喜欢干什么，如果是游戏的话就会马上下载那款游戏，想跟你一起打，如果是番剧的话也会基本上很快就会给你发一个照片跟你说，他也去看了，如果你和他说什么遇到什么事情很麻烦或者不想干他们也会主动提供方法或者说直接帮忙之类的，然后就是会给你塞一些零食喝的或者是一些小礼物，会约你出来吃饭之类的，然后回信息其实也挺快的，就算你没有发信息，他也会看你朋友圈或者是状态然后给你发信息。如果你表现出心情不好或者厌烦，也会问你就是怎么了？是不是他们发太多信息了惹我烦了巴拉巴拉，而且回信息也挺快的，然后会和你发的信息对应，就是类似有点学你说话这样子；然后我们来讲不感兴趣，不感兴趣的话其实就会有回信息，但是非必要的话，他们不会这么主动发信息的，然后就是要你去想话题，他们可能回的就没有那么的有连续性就是不会接你话往下，好吧，其实我不怎么跟对我没好感的男生聊天，总体感觉就是对你没什么兴趣，等待评论补充</span><a id="hash-tag" class="tag" href="#tag1">#喜欢一个人的表现</a> <a id="hash-tag" class="tag" href="#tag2">#喜欢一个人的感受</a> <a id="hash-tag" class="tag" href="#tag3">#追求</a> <a id="hash-tag" class="tag" href="#tag4">#男生的视角</a></span>
+            </div>
+            <div class="bottom-container">
+              <span class="date">昨天 16:46 广东</span>
+            </div>
+          </div>
+
+          <div class="comments-el">
+            <div class="comments-container">
+              <div class="total">共 62 条评论</div>
+              <div class="list-container">
+                <div class="parent-comment">
+                  <div class="comment-item">
+                    <div class="comment-inner-container">
+                      <div class="comment-avatar"></div>
+                      <div class="right">
+                        <div class="author-wrapper"><a class="name" href="#">路过的观察员</a></div>
+                        <div class="content"><span class="note-text"><span>确实，真正对你有好感的人根本藏不住分享欲，回消息速度和小细节一眼就能看出来，反过来敷衍的时候每次都要硬找话题。</span></span></div>
+                        <div class="info">2小时前 上海 · 赞 128</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="reply-container">
+                    <div class="list-container">
+                      <div class="comment-item comment-item-sub">
+                        <div class="comment-inner-container">
+                          <div class="comment-avatar" style="width:24px;height:24px;"></div>
+                          <div class="right">
+                            <div class="author-wrapper"><a class="name" href="#">愛愛愛なんて</a><span class="tag xhs-tag-author">作者</span></div>
+                            <div class="content"><span class="note-text"><span>对的！尤其是记住你提过的小事并且主动有回应这点很明显。</span></span></div>
+                            <div class="info">1小时前 广东</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="parent-comment">
+                  <div class="comment-item">
+                    <div class="comment-inner-container">
+                      <div class="comment-avatar" style="background:#fde68a;"></div>
+                      <div class="right">
+                        <div class="author-wrapper"><a class="name" href="#">普通网友B</a></div>
+                        <div class="content"><span class="note-text"><span>马住了，说的太真实了！</span></span></div>
+                        <div class="info">30分钟前 北京 · 赞 12</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="interactions engage-bar">
+          <div class="fake-input">说点什么...</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span>❤️ 786 &nbsp; ⭐ 296 &nbsp; 💬 62</span>
+            <div class="share-wrapper" title="分享">
+              <div class="share-icon-container" id="mockShareBtn">↗ 分享</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mock live Xiaohongshu body > .share-popup-container > .xhs-note-share-popup -->
+  <div class="share-popup-container" id="mockShareContainer">
+    <div class="xhs-note-share-popup">
+      <div class="xhs-note-share-popup-header"><span class="xhs-note-share-popup-title">分享至</span></div>
+      <div class="xhs-note-share-popup-contacts">
+        <div class="xhs-note-share-popup-contacts-grid">
+          <div class="xhs-note-share-popup-contact-item" data-name="cza"><div class="xhs-note-share-popup-avatar-wrap"><img class="xhs-note-share-popup-avatar" alt="cza" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%23fca5a5'/%3E%3C/svg%3E" /></div><span class="xhs-note-share-popup-contact-name">cza</span></div>
+          <div class="xhs-note-share-popup-contact-item" data-name="PLUVI💧"><div class="xhs-note-share-popup-avatar-wrap"><img class="xhs-note-share-popup-avatar" alt="PLUVI" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%2393c5fd'/%3E%3C/svg%3E" /></div><span class="xhs-note-share-popup-contact-name">PLUVI💧</span></div>
+          <div class="xhs-note-share-popup-contact-item" data-name="保保存"><div class="xhs-note-share-popup-avatar-wrap"><img class="xhs-note-share-popup-avatar" alt="保保存" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%23fde047'/%3E%3C/svg%3E" /></div><span class="xhs-note-share-popup-contact-name">保保存</span></div>
+          <div class="xhs-note-share-popup-contact-item" data-name="椰奶味老火锅"><div class="xhs-note-share-popup-avatar-wrap"><img class="xhs-note-share-popup-avatar" alt="椰奶味老火锅" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%2386efac'/%3E%3C/svg%3E" /></div><span class="xhs-note-share-popup-contact-name">椰奶味老火锅</span></div>
+        </div>
+      </div>
+      <div class="xhs-note-share-popup-actions" id="mockShareActions">
+        <span class="xhs-note-share-popup-action-label">私信好友</span>
+        <span class="xhs-note-share-popup-action-label">复制链接</span>
+        <span class="xhs-note-share-popup-action-label">扫码分享</span>
+      </div>
+      <div class="xhs-note-share-popup-footer" id="mockShareFooter">
+        <div style="font-size:12px;color:#555;">发送给：<strong id="confirmTargetName"></strong></div>
+        <textarea class="xhs-note-share-popup-footer-textarea" placeholder="跟朋友说点什么吧..."></textarea>
+        <div class="xhs-note-share-popup-footer-action">
+          <button type="button" class="xhs-note-share-popup-footer-btn" id="mockSendBtn">发送</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const shareBtn = document.getElementById('mockShareBtn');
+    const shareContainer = document.getElementById('mockShareContainer');
+    const shareActions = document.getElementById('mockShareActions');
+    const shareFooter = document.getElementById('mockShareFooter');
+    const confirmName = document.getElementById('confirmTargetName');
+    const sendBtn = document.getElementById('mockSendBtn');
+
+    shareBtn.addEventListener('click', () => {
+      const opening = !shareContainer.classList.contains('is-open');
+      shareContainer.classList.toggle('is-open', opening);
+      if (opening) {
+        shareActions.style.display = 'flex';
+        shareFooter.classList.remove('is-open');
+        shareContainer.querySelectorAll('.xhs-note-share-popup-contact-item').forEach((c) => c.classList.remove('xhs-note-share-popup-contact-item--selected'));
+      }
+    });
+    shareContainer.querySelectorAll('.xhs-note-share-popup-contact-item').forEach((el) => {
+      el.addEventListener('click', () => {
+        const wasSelected = el.classList.contains('xhs-note-share-popup-contact-item--selected');
+        shareContainer.querySelectorAll('.xhs-note-share-popup-contact-item').forEach((c) => c.classList.remove('xhs-note-share-popup-contact-item--selected'));
+        if (!wasSelected) {
+          el.classList.add('xhs-note-share-popup-contact-item--selected');
+          confirmName.textContent = el.getAttribute('data-name');
+          shareActions.style.display = 'none';
+          shareFooter.classList.add('is-open');
+        } else {
+          shareActions.style.display = 'flex';
+          shareFooter.classList.remove('is-open');
+        }
+      });
+    });
+    sendBtn.addEventListener('click', () => {
+      shareContainer.classList.remove('is-open');
+      window.__lastMockSharedTo = confirmName.textContent;
+    });
+  </script>
+
+  <!-- Load built userscript directly to test in local browser -->
+  <script src="../dist/xhs-typography-helper.user.js"></script>
+</body>
+</html>
