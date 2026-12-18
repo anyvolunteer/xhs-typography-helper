@@ -162,11 +162,9 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 - **多源本机字体**：支持内置中文字体预设、Local Font Access API 扫描本机已安装字体，以及导入本地 `.ttf / .otf / .woff2`（存入 `IndexedDB` 持久生效），支持 `400–600` 字重调节。
 
 > [!IMPORTANT]
-> ![不改变栏宽](https://img.shields.io/badge/%E9%87%8D%E7%82%B9%E9%80%89%E9%A1%B9-%E4%B8%8D%E6%94%B9%E5%8F%98%E6%A0%8F%E5%AE%BD-ff2442?style=flat-square)
->
 > **只想优化文字排版，不想改变小红书弹窗原本的宽度？** 在 **「字体栏宽」** 标签页开启 **「不改变栏宽」** 开关即可——插件会保留小红书原生的响应式弹窗宽高与图文栏比例，仅生效字体、字号、字重、行距与段落呼吸优化。
 
-| `Alt + P` 纯享文字模式居中单栏长文阅读 | ![重点](https://img.shields.io/badge/%E9%87%8D%E7%82%B9-%E4%B8%8D%E6%94%B9%E5%8F%98%E6%A0%8F%E5%AE%BD-ff2442?style=flat-square) 保留原生弹窗尺寸 |
+| `Alt + P` 纯享文字模式居中单栏长文阅读 | 开启「不改变栏宽」保留原生弹窗尺寸 |
 | :---: | :---: |
 | <img src="xhs-typography-helper-guided/docs/assets-live/07-pure-text-mode.png" alt="纯享文字模式" /> | <img src="xhs-typography-helper-guided/docs/assets-live/08-lock-panel-width.png" alt="不改变栏宽模式" /> |
 
@@ -275,7 +273,6 @@ xhs-typography-helper/
 │   ├── dist/                               # 构建产物（MV3 扩展目录 + .user.js）
 │   ├── docs/
 │   │   ├── assets-live/                    # 真实小红书页面实测截图（00–12）
-│   │   ├── assets/                         # 早期演示与验证截图素材
 │   │   ├── user-manual-2.typ / .pdf        # 用户使用手册（真机实测版）
 │   │   └── developer-manual.typ / .pdf     # 开发者架构手册
 │   ├── scripts/                            # build.mjs / generate-icons.mjs / make-video.mjs
