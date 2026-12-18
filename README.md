@@ -13,7 +13,11 @@
 
 <h2 align="center">让小红书桌面网页端的长文阅读更舒展</h2>
 
-<p align="center">独立调节正文与评论排版 · 长段智能呼吸分段 · 纯享文字模式 · 只看作者评论 · 本机字体导入 · 100% 本地运行</p>
+<p align="center">
+  <b>独立调节正文与评论排版</b>：标题 / 正文字号 · 字重 · 字体 · 行距 · 字间距 · 段落与评论间距<br />
+  长段智能呼吸分段 · 纯享文字模式 · 只看作者评论 · 本机字体导入 · 护眼底色与微空格 · 100% 本地运行<br />
+  <sub>附带：快捷分享给指定好友（Beta，<code>Alt + 1~4</code>）</sub>
+</p>
 
 <p align="center">
   <sub>
@@ -155,10 +159,14 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 ### 04　纯享文字模式与栏宽自适应
 
 - **纯享文字模式（`Alt + P`）**：隐藏左侧图片区并将阅读栏居中展宽，像电子书一样读长文（检测到视频笔记 `data-type="video"` 时自动保护不隐藏画面）。
-- **不改变栏宽**：若只想优化字体、字重（`400–600`）与段落排版，同时完全沿用小红书原生弹窗响应式比例，在「字体栏宽」页开启此开关即可。
-- **多源本机字体**：支持内置中文字体预设、Local Font Access API 扫描本机已安装字体，以及导入本地 `.ttf / .otf / .woff2`（存入 `IndexedDB` 持久生效）。
+- **多源本机字体**：支持内置中文字体预设、Local Font Access API 扫描本机已安装字体，以及导入本地 `.ttf / .otf / .woff2`（存入 `IndexedDB` 持久生效），支持 `400–600` 字重调节。
 
-| `Alt + P` 纯享文字模式居中单栏长文阅读 | 开启「不改变栏宽」保留原生弹窗尺寸 |
+> [!IMPORTANT]
+> ![不改变栏宽](https://img.shields.io/badge/%E9%87%8D%E7%82%B9%E9%80%89%E9%A1%B9-%E4%B8%8D%E6%94%B9%E5%8F%98%E6%A0%8F%E5%AE%BD-ff2442?style=flat-square)
+>
+> **只想优化文字排版，不想改变小红书弹窗原本的宽度？** 在 **「字体栏宽」** 标签页开启 **「不改变栏宽」** 开关即可——插件会保留小红书原生的响应式弹窗宽高与图文栏比例，仅生效字体、字号、字重、行距与段落呼吸优化。
+
+| `Alt + P` 纯享文字模式居中单栏长文阅读 | ![重点](https://img.shields.io/badge/%E9%87%8D%E7%82%B9-%E4%B8%8D%E6%94%B9%E5%8F%98%E6%A0%8F%E5%AE%BD-ff2442?style=flat-square) 保留原生弹窗尺寸 |
 | :---: | :---: |
 | <img src="xhs-typography-helper-guided/docs/assets-live/07-pure-text-mode.png" alt="纯享文字模式" /> | <img src="xhs-typography-helper-guided/docs/assets-live/08-lock-panel-width.png" alt="不改变栏宽模式" /> |
 
