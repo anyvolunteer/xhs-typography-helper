@@ -1,11 +1,14 @@
 # 小红书阅读排版助手（XHS Typography Helper）v1.1.0
 
 [![Version](https://img.shields.io/badge/version-v1.1.0-ff2442.svg)](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0)
+[![Edge Add-ons](https://img.shields.io/badge/Edge%20Add--ons-In%20Review-f59e0b.svg)](#如何使用--how-to-use)
 [![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Tampermonkey-blue.svg)](#如何使用--how-to-use)
 [![Privacy](https://img.shields.io/badge/privacy-100%25%20Local-16a34a.svg)](PRIVACY.md)
 
 专为小红书网页端（`https://www.xiaohongshu.com/*`）打造的阅读排版增强工具。解决桌面网页端阅读长文笔记时右侧文字栏偏窄、大段文字密集堆叠、字号偏小、缺少呼吸间距及评论区难筛选作者回复等痛点，同时提供 **Chrome / Edge 浏览器扩展（Manifest V3，已真机实测）** 与 **油猴脚本（Tampermonkey / Violentmonkey，⚠️ 尚未真机测试）** 两种安装形态。
 
+> **Microsoft Edge Add-ons 商店状态**：`🟡 已提交审核（In review）`（新手引导版 v1.1.0，Store ID：`0RDCKDZW5GML`，等待微软审核通过后即可在 Edge 商店一键安装；审核期间请先通过下方「方式一：GitHub Releases 手动下载导入」安装使用）。
+>
 > 本文档说明与全部截图均基于真实登录态桌面 Chrome 浏览器的小红书现场实测页面（以长文笔记《十八岁那年发誓此生会成为快乐的苏格拉底》为主要演示对象）。
 
 ---
@@ -35,6 +38,8 @@
 ---
 
 ## 如何使用 / How to Use
+
+> **Microsoft Edge Add-ons 商店**：`🟡 已提交审核（In review）`（新手引导版 v1.1.0，Store ID：`0RDCKDZW5GML`，等待微软审核通过后即可一键安装；审核期间请优先通过下方「方式一：GitHub Releases 手动下载导入」安装使用）。
 
 请前往本仓库的 [**GitHub Releases (v1.1.0)**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0) 下载对应安装包（也可按需从源码自行构建）。
 
