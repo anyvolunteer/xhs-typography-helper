@@ -26,6 +26,7 @@
     <a href="#快捷键速查">快捷键速查</a> ·
     <a href="#使用边界与实测说明">使用边界</a> ·
     <a href="#常见问题faq">FAQ</a> ·
+    <a href="#todo">TODO</a> ·
     <a href="#仓库结构-repository-structure">仓库结构</a> ·
     <a href="xhs-typography-helper-guided/docs/user-manual-2.pdf">用户手册 PDF</a>
   </sub>
@@ -249,6 +250,32 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 <summary><b>想保留原作者的空行空段，或者不想改变小红书弹窗原本的宽度怎么办？</b></summary>
 
 插件已完整保留作者原文中的 `\n\t\n` 等空行与空段间隔（即使开启智能分段也不会吞掉空行）；若希望弹窗与右侧栏完全沿用小红书原生响应式宽度，只需在「字体栏宽」页打开 **「不改变栏宽」** 开关即可。
+
+</details>
+
+---
+
+## TODO
+
+- [ ] **导出预设**：把当前设置或已保存的方案导出为 JSON 文件，方便备份和换电脑复用（顺带留好导入接口）。
+- [ ] **按阅读栏宽度自适应字号**：根据阅读栏的实际宽度与浏览器显示比例动态计算字号，让不同屏幕、不同窗口宽度下每行字数和大小都比较舒服。
+- [ ] **默认开启「不改变栏宽」**：目前 `lockPanelWidth` 默认关闭；后续计划改为默认开启，优先保留小红书原生的弹窗和栏宽比例，有需要的用户再手动打开栏宽调节。
+
+<details>
+<summary><b>展开实现思路</b></summary>
+
+1. **导出预设**
+   - 复用 `src/shared/config.js` 里的 `PROFILE_DATA_KEYS` 和 `extractProfileSnapshot()`，只导出排版参数和方案名称，不包含快捷分享好友、引导状态和悬浮球位置等本地信息。
+   - JSON 带 `schema` 和 `schemaVersion` 字段，通过 `Blob` + `URL.createObjectURL` 触发下载，扩展和油猴都能直接用，不需要额外申请 `downloads` 权限。
+   - 如果方案用了本地导入的字体文件，只保留文件名作提示，不把几 MB 的字体二进制塞进 JSON；以后做导入时，找不到同名文件就提示重新导入或回退到默认字体。
+
+2. **按阅读栏宽度自适应字号**
+   - 增加字号模式开关（`fixed` / `relative`），默认先兼容现有固定 `px` 模式；切到相对模式后，滑块值作为基准字号，界面上同步显示换算后的实际 `px`。
+   - 用 `ResizeObserver` 监听 `.interaction-container` 实际宽度（比直接加 `container-type: inline-size` 更稳，不容易影响小红书原生的滚动和 `sticky` 定位），再配合上下限做平滑换算（窄窗口收敛，纯享宽屏自然放大）。
+   - 行高（无单位）、字间距（`em`）和表情高度（`1.2em`）会跟着 `font-size` 自动等比变化；监听回调加 `100–150 ms` 防抖，避免拖动窗口时频繁重写样式。
+
+3. **默认开启「不改变栏宽」**
+   - 将 `DEFAULT_CONFIG.lockPanelWidth` 从 `false` 改为 `true`，只影响新安装用户，已保存的老配置保持原样；同时更新手册说明和相关默认值测试。
 
 </details>
 
