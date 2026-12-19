@@ -23,7 +23,7 @@
   <sub>
     <a href="#quick-start">快速开始</a> ·
     <a href="#功能导览">功能导览</a> ·
-    <a href="#版本选择与核心能力速查">版本与快捷键</a> ·
+    <a href="#快捷键速查">快捷键速查</a> ·
     <a href="#使用边界与实测说明">使用边界</a> ·
     <a href="#常见问题faq">FAQ</a> ·
     <a href="#仓库结构-repository-structure">仓库结构</a> ·
@@ -42,7 +42,7 @@
 <details open>
 <summary><b>01　Microsoft Edge Add-ons 商店 · 一键安装（首选）</b></summary>
 
-新手引导版 `v1.1.0` 已在 Microsoft Edge 官方扩展商店正式上架，支持一键安装与自动更新，无需手动解压或开启开发者模式：
+`v1.1.0` 已在 Microsoft Edge 官方扩展商店正式上架，支持一键安装与自动更新，无需手动解压或开启开发者模式：
 
 1. **打开商店详情页**：点击前往 [**小红书阅读排版助手（新手引导版）· Edge Add-ons**](https://microsoftedge.microsoft.com/addons/detail/lkgnjnkjjkogfhfnpmeeagkdbkghbinp)（发布者：`anyvolunteer`，CRX ID：`lkgnjnkjjkogfhfnpmeeagkdbkghbinp`，Store ID：`0RDCKDZW5GML`）。
 2. **一键添加扩展**：点击右上角 **「获取」** → 弹窗确认 **「添加扩展」**，等待安装完成。
@@ -51,7 +51,7 @@
    - 常用快捷键：**`Alt + R`**（开/关排版对比原版）、**`Alt + P`**（纯享文字模式）、**`Alt + W`**（只看作者评论）、**`Alt + M`**（开关视频声音）。
 
 > [!TIP]
-> Chrome 用户，或希望安装无首次引导浮窗的「日常纯净版」，请选择下方 **02 油猴脚本** 或 **03 导入扩展压缩包**。
+> Chrome 用户请使用下方 **02 油猴脚本** 或 **03 导入扩展压缩包**。
 
 </details>
 
@@ -63,12 +63,11 @@
 
 请先安装 **Tampermonkey（篡改猴）** 或 **Violentmonkey（暴力猴）**，再任选以下来源之一安装：
 
-- **来源一：Greasy Fork 社区源（仅新手引导版，与 GitHub Raw 自动同步）**
+- **来源一：Greasy Fork 社区源（与 GitHub Raw 自动同步）**
   1. 打开 [**小红书阅读排版助手 · 新手引导版（Greasy Fork #611660）**](https://greasyfork.org/zh-CN/scripts/611660)；
   2. 点击 **「安装此脚本」**，随后打开或刷新 `https://www.xiaohongshu.com` 即可使用。
 - **来源二：GitHub Raw 一键直装**
-  - 新手引导版：[`xhs-typography-helper-guided.user.js`](https://raw.githubusercontent.com/anyvolunteer/xhs-typography-helper/main/xhs-typography-helper-guided/dist/xhs-typography-helper-guided.user.js)
-  - 日常纯净版：[`xhs-typography-helper.user.js`](https://raw.githubusercontent.com/anyvolunteer/xhs-typography-helper/main/xhs-typography-helper/dist/xhs-typography-helper.user.js)
+  - [`xhs-typography-helper-guided.user.js`](https://raw.githubusercontent.com/anyvolunteer/xhs-typography-helper/main/xhs-typography-helper-guided/dist/xhs-typography-helper-guided.user.js)
 - **来源三：Releases 手动下载导入**
   - 前往 [**Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0) 下载 `.user.js`，在脚本管理器中选择「管理面板 → 实用工具 / 导入」（或拖入浏览器 / 新建脚本粘贴后 `Ctrl + S` 保存），刷新小红书页面即可。
 
@@ -77,11 +76,9 @@
 <details>
 <summary><b>03　Chrome / Edge 导入扩展压缩包 · 已真机实测</b></summary>
 
-适合 Chrome 用户、希望离线安装或想选用「日常纯净版」的用户，已基于真实登录态桌面 Chrome / Edge 完整实测：
+适合 Chrome 用户或希望离线安装的用户，已基于真实登录态桌面 Chrome / Edge 完整实测：
 
-1. **下载扩展压缩包**：前往 [**GitHub Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0)，按需下载一个 `.zip` 文件：
-   - **新手引导版（首次安装推荐）**：`xhs-typography-extension-guided-v1.1.0.zip`
-   - **日常纯净版**：`xhs-typography-extension-v1.1.0.zip`
+1. **下载扩展压缩包**：前往 [**GitHub Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0)，下载 `xhs-typography-extension-guided-v1.1.0.zip`。
 2. **解压到固定文件夹**：将 `.zip` 解压到一个不会被误删的本地目录，确认目录内**直接包含 `manifest.json`**、`content.js`、`popup.html` 等文件。
 3. **打开扩展管理页**：在地址栏输入并回车：
    - **Edge**：`edge://extensions/`
@@ -89,7 +86,7 @@
 4. **开启「开发者模式」**：打开页面右上角（或左侧边栏）的开发者模式开关。
 5. **加载扩展文件夹**：点击 **「加载已解压的扩展程序」**，选中包含 `manifest.json` 的那一层目录即可完成安装。
 6. **开始使用**：建议将扩展图标固定到工具栏（弹窗与页面内面板实时同步）。打开或刷新 `https://www.xiaohongshu.com` 并点开任意笔记：
-   - 若安装 **新手引导版**，进入页面约 `350 ms` 后会自动弹出 **5 步交互式引导**；
+   - 首次进入页面约 `350 ms` 后会自动弹出 **5 步交互式引导**（可随时跳过）；
    - 常用快捷键：**`Alt + R`**（开/关排版对比原版）、**`Alt + P`**（纯享文字模式）、**`Alt + W`**（只看作者评论）、**`Alt + M`**（开关视频声音）。
 
 </details>
@@ -97,10 +94,10 @@
 <details>
 <summary><b>04　从源码本地构建与测试（Node.js 18+）</b></summary>
 
-源码与测试零第三方 npm 依赖，直接在对应版本目录下执行：
+源码与测试零第三方 npm 依赖，在 `xhs-typography-helper-guided/` 目录下执行：
 
 ```bash
-# 进入新手引导版（或替换为 cd xhs-typography-helper 进入日常纯净版）
+# 进入主目录
 cd xhs-typography-helper-guided
 
 # 重新构建油猴脚本与 Chrome / Edge 扩展产物到 dist/
@@ -135,9 +132,9 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 <p align="center"><img src="xhs-typography-helper-guided/docs/assets-live/00-before-native.png" width="900" alt="原版密排效果" /></p>
 <p align="center"><sub>按 <code>Alt + R</code> 暂停优化后的小红书原版密排效果（Chrome 真机实测）</sub></p>
 
-### 02　新手 5 步交互式引导（引导版专属）
+### 02　新手 5 步交互式引导
 
-首次安装**新手引导版**进入小红书约 `350 ms` 后，左下角会自动弹出「新手引导」悬浮卡，目标按钮亮起红色脉冲高亮框，依次带你完成：① 展开 `Aa 排版` 面板 → ② 试用一键预设或滑块调字号（如「大字护眼」：标题 `24 px` / 正文 `20 px` / 行距 `1.95` / 字间距 `0.06 em`）→ ③ 体验 `Alt + P` 纯享文字模式 → ④ 调用本机字体与保存方案（最多 3 个槽位）→ ⑤ 体验 `Alt + M` 视频声音控制与快捷分享。
+首次安装进入小红书约 `350 ms` 后，左下角会自动弹出「新手引导」悬浮卡（可随时跳过，不再打扰），目标按钮亮起红色脉冲高亮框，依次带你完成：① 展开 `Aa 排版` 面板 → ② 试用一键预设或滑块调字号（如「大字护眼」：标题 `24 px` / 正文 `20 px` / 行距 `1.95` / 字间距 `0.06 em`）→ ③ 体验 `Alt + P` 纯享文字模式 → ④ 调用本机字体与保存方案（最多 3 个槽位）→ ⑤ 体验 `Alt + M` 视频声音控制与快捷分享。
 
 <p align="center"><img src="xhs-typography-helper-guided/docs/assets-live/03-preset-large-step3.png" width="900" alt="点击大字护眼预设" /></p>
 <p align="center"><sub>点击「大字护眼」预设后长文舒展放大，引导卡自动推进至 3 / 5</sub></p>
@@ -203,16 +200,7 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 
 ---
 
-## 版本选择与核心能力速查
-
-两个版本共享完全同步的核心排版引擎、字体管理、方案槽位、视频静音开关与 Beta 快捷分享能力，仅在首次引导体验上有所区别：
-
-| 版本目录 | 适用人群 | 差异说明 |
-| :--- | :--- | :--- |
-| **`xhs-typography-helper-guided/`**（新手引导版） | 新用户 / 希望快速上手全部功能 | 内置 **5 步交互式新手引导** 与 `?` 随时重播入口（推荐首次安装） |
-| **`xhs-typography-helper/`**（日常纯净版） | 老用户 / 喜欢极简开箱即用 | 无首次引导浮窗，安装即用，适合长期日常阅读 |
-
-### 快捷键速查
+## 快捷键速查
 
 | 快捷键 | 功能 | 说明 |
 | :--- | :--- | :--- |
@@ -228,7 +216,7 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 ## 使用边界与实测说明
 
 - **已真机实测**：桌面端 Chrome / Edge 浏览器扩展（Manifest V3）在真实登录态 `https://www.xiaohongshu.com/*` 页面完成实测，正文与评论区独立调节、智能呼吸分段（保留原生 `span.note-text` 防 Vue 补丁冲突）、纯享文字模式、护眼底色、字体导入与快捷分享均按实测结果记录。
-- **已上架 Edge 商店**：新手引导版 `v1.1.0` 已在 [**Microsoft Edge Add-ons 商店**](https://microsoftedge.microsoft.com/addons/detail/lkgnjnkjjkogfhfnpmeeagkdbkghbinp) 正式上架（CRX ID：`lkgnjnkjjkogfhfnpmeeagkdbkghbinp`，Store ID：`0RDCKDZW5GML`，发布者：`anyvolunteer`），支持一键安装与自动更新。
+- **已上架 Edge 商店**：`v1.1.0` 已在 [**Microsoft Edge Add-ons 商店**](https://microsoftedge.microsoft.com/addons/detail/lkgnjnkjjkogfhfnpmeeagkdbkghbinp) 正式上架（CRX ID：`lkgnjnkjjkogfhfnpmeeagkdbkghbinp`，Store ID：`0RDCKDZW5GML`，发布者：`anyvolunteer`），支持一键安装与自动更新。
 - **尚未真机测试**：油猴脚本版（`.user.js` / Greasy Fork `#611660`）已同步构建并发布，但尚未完成完整真机实测；如遇兼容异常请优先切换回 **01 Edge 扩展商店** 或 **03 导入扩展压缩包**。
 - **隐私与权限**：全部设置与导入字体仅保存在浏览器本地（扩展存储 / `IndexedDB`），不上传任何账号信息、笔记内容或阅读记录，详见 [`PRIVACY.md`](PRIVACY.md)。
 
@@ -273,7 +261,7 @@ xhs-typography-helper/
 ├── README.md                               # 仓库主说明文档
 ├── PRIVACY.md                              # 隐私政策（100% 本地运行）
 ├── LICENSE                                 # MIT 开源协议
-├── xhs-typography-helper-guided/           # 新手引导版（推荐首次安装）
+├── xhs-typography-helper-guided/           # 主版本（含可跳过的新手引导）
 │   ├── src/
 │   │   ├── shared/                         # 核心排版、分段、字体、评论筛选、引导与快捷分享模块
 │   │   ├── extension/                      # Manifest V3 扩展入口与弹窗 UI
@@ -285,12 +273,14 @@ xhs-typography-helper/
 │   │   └── developer-manual.typ / .pdf     # 开发者架构手册
 │   ├── scripts/                            # build.mjs / generate-icons.mjs / make-video.mjs
 │   └── tests/                              # 排版引擎单元测试与预览测试页
-└── xhs-typography-helper/                  # 日常纯净版（无首次引导浮窗）
-    ├── src/                                # 同步核心模块（不含 onboarding.js）
+└── xhs-typography-helper/                  # 无引导版本（不含 onboarding.js）
+    ├── src/                                # 同步核心模块
     ├── dist/                               # 构建产物（MV3 扩展目录 + .user.js）
     ├── scripts/                            # build.mjs / generate-icons.mjs
     └── tests/                              # 排版引擎单元测试与预览测试页
 ```
+
+> 开发者备注：仓库内另保留无首次引导浮窗的 `xhs-typography-helper/` 目录，仅作备用源码参考。
 
 ---
 
