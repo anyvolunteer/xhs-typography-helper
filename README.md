@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/version-v1.1.0-ff2442?style=flat-square" alt="Version v1.1.0" /></a>
-  <a href="#quick-start"><img src="https://img.shields.io/badge/Edge%20Add--ons-In%20Review-f59e0b?style=flat-square" alt="Edge Add-ons In Review" /></a>
+  <a href="https://microsoftedge.microsoft.com/addons/detail/lkgnjnkjjkogfhfnpmeeagkdbkghbinp"><img src="https://img.shields.io/badge/Edge%20Add--ons-Available-0078d4?style=flat-square" alt="Edge Add-ons Available" /></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Tampermonkey-3375cb?style=flat-square" alt="Platform" /></a>
   <a href="PRIVACY.md"><img src="https://img.shields.io/badge/privacy-100%25%20Local-16a34a?style=flat-square" alt="100% Local Privacy" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-08C?style=flat-square" alt="License: MIT" /></a>
@@ -37,12 +37,47 @@
 
 ## 快速开始 (Quick Start)
 
-选择一种安装方式即可。桌面端 Chrome / Edge 用户优先选择 **01 扩展压缩包**（已真机实测）；油猴脚本版目前尚未真机测试。
+选择一种安装方式即可。推荐安装顺序：**01 Microsoft Edge 扩展商店（首选）** → **02 油猴脚本（次选）** → **03 导入扩展压缩包（再次次选）** → **04 从源码本地构建（最后选）**。
 
 <details open>
-<summary><b>01　Chrome / Edge 扩展压缩包 · 已真机实测（推荐）</b></summary>
+<summary><b>01　Microsoft Edge Add-ons 商店 · 一键安装（首选）</b></summary>
 
-无需安装任何脚本管理器，已基于真实登录态桌面 Chrome / Edge 完整实测：
+新手引导版 `v1.1.0` 已在 Microsoft Edge 官方扩展商店正式上架，支持一键安装与自动更新，无需手动解压或开启开发者模式：
+
+1. **打开商店详情页**：点击前往 [**小红书阅读排版助手（新手引导版）· Edge Add-ons**](https://microsoftedge.microsoft.com/addons/detail/lkgnjnkjjkogfhfnpmeeagkdbkghbinp)（发布者：`anyvolunteer`，CRX ID：`lkgnjnkjjkogfhfnpmeeagkdbkghbinp`，Store ID：`0RDCKDZW5GML`）。
+2. **一键添加扩展**：点击右上角 **「获取」** → 弹窗确认 **「添加扩展」**，等待安装完成。
+3. **固定图标并开始使用**：建议在浏览器工具栏将扩展图标固定（弹窗与页面内面板实时同步）。打开或刷新 `https://www.xiaohongshu.com` 并点开任意笔记：
+   - 进入页面约 `350 ms` 后会自动弹出 **5 步交互式新手引导**；
+   - 常用快捷键：**`Alt + R`**（开/关排版对比原版）、**`Alt + P`**（纯享文字模式）、**`Alt + W`**（只看作者评论）、**`Alt + M`**（开关视频声音）。
+
+> [!TIP]
+> Chrome 用户，或希望安装无首次引导浮窗的「日常纯净版」，请选择下方 **02 油猴脚本** 或 **03 导入扩展压缩包**。
+
+</details>
+
+<details>
+<summary><b>02　油猴脚本（Tampermonkey / Violentmonkey）· 次选（⚠️ 尚未真机测试）</b></summary>
+
+> [!WARNING]
+> 本项目虽然同步构建了 `.user.js` 产物，但目前所有真实小红书网页端实测均基于 **浏览器扩展版** 完成。若在油猴环境下遇到样式注入、快捷键或存储兼容问题，请优先切回 **01 Edge 扩展商店** 或 **03 导入扩展压缩包**。
+
+请先安装 **Tampermonkey（篡改猴）** 或 **Violentmonkey（暴力猴）**，再任选以下来源之一安装：
+
+- **来源一：Greasy Fork 社区源（仅新手引导版，与 GitHub Raw 自动同步）**
+  1. 打开 [**小红书阅读排版助手 · 新手引导版（Greasy Fork #611660）**](https://greasyfork.org/zh-CN/scripts/611660)；
+  2. 点击 **「安装此脚本」**，随后打开或刷新 `https://www.xiaohongshu.com` 即可使用。
+- **来源二：GitHub Raw 一键直装**
+  - 新手引导版：[`xhs-typography-helper-guided.user.js`](https://raw.githubusercontent.com/anyvolunteer/xhs-typography-helper/main/xhs-typography-helper-guided/dist/xhs-typography-helper-guided.user.js)
+  - 日常纯净版：[`xhs-typography-helper.user.js`](https://raw.githubusercontent.com/anyvolunteer/xhs-typography-helper/main/xhs-typography-helper/dist/xhs-typography-helper.user.js)
+- **来源三：Releases 手动下载导入**
+  - 前往 [**Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0) 下载 `.user.js`，在脚本管理器中选择「管理面板 → 实用工具 / 导入」（或拖入浏览器 / 新建脚本粘贴后 `Ctrl + S` 保存），刷新小红书页面即可。
+
+</details>
+
+<details>
+<summary><b>03　Chrome / Edge 导入扩展压缩包 · 再次次选（已真机实测）</b></summary>
+
+适合 Chrome 用户、希望离线安装或想选用「日常纯净版」的用户，已基于真实登录态桌面 Chrome / Edge 完整实测：
 
 1. **下载扩展压缩包**：前往 [**GitHub Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0)，按需下载一个 `.zip` 文件：
    - **新手引导版（首次安装推荐）**：`xhs-typography-extension-guided-v1.1.0.zip`
@@ -60,34 +95,7 @@
 </details>
 
 <details>
-<summary><b>02　Microsoft Edge Add-ons 商店 · 审核中（In review）</b></summary>
-
-> [!NOTE]
-> 新手引导版 `v1.1.0` 已提交 Microsoft Edge Add-ons 审核（Store ID：`0RDCKDZW5GML`，状态：`In review`）。微软审核通过并生成正式商店链接后即可一键安装；审核期间请先使用上方 **01 扩展压缩包** 手动导入。
-
-</details>
-
-<details>
-<summary><b>03　油猴脚本（Tampermonkey / Violentmonkey）· ⚠️ 尚未真机测试</b></summary>
-
-> [!WARNING]
-> 本项目虽然同步构建了 `.user.js` 产物，但目前所有真实小红书网页端实测均基于 **01 浏览器扩展版** 完成。若在油猴环境下遇到样式注入、快捷键或存储兼容问题，请优先切回 **01 扩展压缩包**。
-
-请先安装 **Tampermonkey（篡改猴）** 或 **Violentmonkey（暴力猴）**，再任选以下来源之一安装：
-
-- **来源一：Greasy Fork 社区源（仅新手引导版，与 GitHub Raw 自动同步）**
-  1. 打开 [**小红书阅读排版助手 · 新手引导版（Greasy Fork #611660）**](https://greasyfork.org/zh-CN/scripts/611660)；
-  2. 点击 **「安装此脚本」**，随后打开或刷新 `https://www.xiaohongshu.com` 即可使用。
-- **来源二：GitHub Raw 一键直装**
-  - 新手引导版：[`xhs-typography-helper-guided.user.js`](https://raw.githubusercontent.com/anyvolunteer/xhs-typography-helper/main/xhs-typography-helper-guided/dist/xhs-typography-helper-guided.user.js)
-  - 日常纯净版：[`xhs-typography-helper.user.js`](https://raw.githubusercontent.com/anyvolunteer/xhs-typography-helper/main/xhs-typography-helper/dist/xhs-typography-helper.user.js)
-- **来源三：Releases 手动下载导入**
-  - 前往 [**Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0) 下载 `.user.js`，在脚本管理器中选择「管理面板 → 实用工具 / 导入」（或拖入浏览器 / 新建脚本粘贴后 `Ctrl + S` 保存），刷新小红书页面即可。
-
-</details>
-
-<details>
-<summary><b>04　从源码本地构建与测试（Node.js 18+）</b></summary>
+<summary><b>04　从源码本地构建与测试（Node.js 18+）· 最后选</b></summary>
 
 源码与测试零第三方 npm 依赖，直接在对应版本目录下执行：
 
@@ -220,8 +228,8 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 ## 使用边界与实测说明
 
 - **已真机实测**：桌面端 Chrome / Edge 浏览器扩展（Manifest V3）在真实登录态 `https://www.xiaohongshu.com/*` 页面完成实测，正文与评论区独立调节、智能呼吸分段（保留原生 `span.note-text` 防 Vue 补丁冲突）、纯享文字模式、护眼底色、字体导入与快捷分享均按实测结果记录。
-- **审核中**：Microsoft Edge Add-ons 商店（新手引导版 `v1.1.0`，Store ID：`0RDCKDZW5GML`）当前处于 **`In review`** 状态，尚未生成正式商店链接。
-- **尚未真机测试**：油猴脚本版（`.user.js` / Greasy Fork `#611660`）已同步构建并发布，但尚未完成完整真机实测；如遇兼容异常请优先切换回 **Chrome / Edge 扩展压缩包**。
+- **已上架 Edge 商店**：新手引导版 `v1.1.0` 已在 [**Microsoft Edge Add-ons 商店**](https://microsoftedge.microsoft.com/addons/detail/lkgnjnkjjkogfhfnpmeeagkdbkghbinp) 正式上架（CRX ID：`lkgnjnkjjkogfhfnpmeeagkdbkghbinp`，Store ID：`0RDCKDZW5GML`，发布者：`anyvolunteer`），支持一键安装与自动更新。
+- **尚未真机测试**：油猴脚本版（`.user.js` / Greasy Fork `#611660`）已同步构建并发布，但尚未完成完整真机实测；如遇兼容异常请优先切换回 **01 Edge 扩展商店** 或 **03 导入扩展压缩包**。
 - **隐私与权限**：全部设置与导入字体仅保存在浏览器本地（扩展存储 / `IndexedDB`），不上传任何账号信息、笔记内容或阅读记录，详见 [`PRIVACY.md`](PRIVACY.md)。
 
 ---
