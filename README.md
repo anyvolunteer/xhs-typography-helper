@@ -6,7 +6,7 @@
 <p align="center">
   <a href="https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/version-v1.1.0-ff2442?style=flat-square" alt="Version v1.1.0" /></a>
   <a href="https://microsoftedge.microsoft.com/addons/detail/lkgnjnkjjkogfhfnpmeeagkdbkghbinp"><img src="https://img.shields.io/badge/Edge%20Add--ons-Available-0078d4?style=flat-square" alt="Edge Add-ons Available" /></a>
-  <a href="#quick-start"><img src="https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Tampermonkey-3375cb?style=flat-square" alt="Platform" /></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Tampermonkey-f97316?style=flat-square" alt="Platform" /></a>
   <a href="PRIVACY.md"><img src="https://img.shields.io/badge/privacy-100%25%20Local-16a34a?style=flat-square" alt="100% Local Privacy" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-08C?style=flat-square" alt="License: MIT" /></a>
 </p>
@@ -37,7 +37,7 @@
 
 ## 快速开始 (Quick Start)
 
-选择一种安装方式即可。推荐安装顺序：**01 Microsoft Edge 扩展商店（首选）** → **02 油猴脚本（次选）** → **03 导入扩展压缩包（再次次选）** → **04 从源码本地构建（最后选）**。
+选择一种安装方式即可，推荐使用 **01 Microsoft Edge 扩展商店（首选）**。
 
 <details open>
 <summary><b>01　Microsoft Edge Add-ons 商店 · 一键安装（首选）</b></summary>
@@ -56,7 +56,7 @@
 </details>
 
 <details>
-<summary><b>02　油猴脚本（Tampermonkey / Violentmonkey）· 次选（⚠️ 尚未真机测试）</b></summary>
+<summary><b>02　油猴脚本（Tampermonkey / Violentmonkey）· ⚠️ 尚未真机测试</b></summary>
 
 > [!WARNING]
 > 本项目虽然同步构建了 `.user.js` 产物，但目前所有真实小红书网页端实测均基于 **浏览器扩展版** 完成。若在油猴环境下遇到样式注入、快捷键或存储兼容问题，请优先切回 **01 Edge 扩展商店** 或 **03 导入扩展压缩包**。
@@ -75,7 +75,7 @@
 </details>
 
 <details>
-<summary><b>03　Chrome / Edge 导入扩展压缩包 · 再次次选（已真机实测）</b></summary>
+<summary><b>03　Chrome / Edge 导入扩展压缩包 · 已真机实测</b></summary>
 
 适合 Chrome 用户、希望离线安装或想选用「日常纯净版」的用户，已基于真实登录态桌面 Chrome / Edge 完整实测：
 
@@ -95,7 +95,7 @@
 </details>
 
 <details>
-<summary><b>04　从源码本地构建与测试（Node.js 18+）· 最后选</b></summary>
+<summary><b>04　从源码本地构建与测试（Node.js 18+）</b></summary>
 
 源码与测试零第三方 npm 依赖，直接在对应版本目录下执行：
 
