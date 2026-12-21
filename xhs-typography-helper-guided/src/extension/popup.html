@@ -32,8 +32,15 @@
     <div class="saved-bar">
       <div class="saved-bar-head">
         <span>我的保存方案（最多 3 个）</span>
-        <span id="savedFeedback" style="color:#ff2442;font-weight:600;"></span>
+        <div class="saved-io-actions">
+          <button type="button" class="io-mini-btn" id="exportConfigBtn" title="导出当前排版参数与已保存方案为 JSON">导出</button>
+          <label class="io-mini-btn" style="display:inline-flex;align-items:center;cursor:pointer;" title="从 JSON 文件导入排版参数与方案">
+            导入
+            <input type="file" accept=".json,application/json" id="importConfigInput" style="display:none;" />
+          </label>
+        </div>
       </div>
+      <div class="status-msg hidden" id="savedFeedback" style="color:#ff2442;font-weight:600;"></div>
       <div class="saved-slots" id="savedSlots"></div>
       <div class="inline-group hidden" id="renameRow">
         <input type="text" maxlength="20" placeholder="输入方案名称..." id="renameInput" />
@@ -131,6 +138,17 @@
           </div>
           <label class="switch">
             <input type="checkbox" data-bind="onlyAuthorComments" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">评论区 Enter 键确认发送</div>
+            <div class="toggle-desc">默认开启；Shift+Enter 保留换行，输入法选词时不误发</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-bind="commentSendEnabled" />
             <span class="slider"></span>
           </label>
         </div>
@@ -242,7 +260,7 @@
         <div class="toggle-row">
           <div>
             <div class="toggle-title">选中好友后自动点击「发送」</div>
-            <div class="toggle-desc">关闭时停在确认弹窗，按 Enter 键即可确认发送</div>
+            <div class="toggle-desc">关闭时停在确认弹窗，按 Ctrl + Enter 即可确认发送</div>
           </div>
           <label class="switch">
             <input type="checkbox" data-bind="shareAutoConfirmSend" />
@@ -270,12 +288,11 @@
             <label class="switch"><input type="checkbox" data-bind="shareSendEnabled" /><span class="slider"></span></label>
           </div>
           <div class="toggle-row">
-            <div class="toggle-title">Enter 键发送</div>
-            <label class="switch"><input type="checkbox" data-bind="shareSendBindEnter" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div class="toggle-title">Shift + Enter 发送</div>
-            <label class="switch"><input type="checkbox" data-bind="shareSendBindShiftEnter" /><span class="slider"></span></label>
+            <div>
+              <div class="toggle-title">Ctrl + Enter 键发送</div>
+              <div class="toggle-desc">仅作用于好友分享确认框，与评论区 Enter 发送互不冲突</div>
+            </div>
+            <label class="switch"><input type="checkbox" data-bind="shareSendBindCtrlEnter" /><span class="slider"></span></label>
           </div>
           <div class="toggle-row">
             <div class="toggle-title">顶部显示触发提示</div>
@@ -327,6 +344,14 @@
             <input type="checkbox" data-bind="showFab" />
             <span class="slider"></span>
           </label>
+        </div>
+
+        <div class="section-box">
+          <div class="inline-group" style="justify-content:space-between;">
+            <span class="section-title">快捷键占用检测</span>
+            <button type="button" class="btn" id="openShortcutCheckBtn">去页面面板检测</button>
+          </div>
+          <div class="status-msg">需在小红书页面内按实测键盘事件检测页内拦截与外部软件占用情况（检测期间不会误触发）。</div>
         </div>
       </section>
     </main>

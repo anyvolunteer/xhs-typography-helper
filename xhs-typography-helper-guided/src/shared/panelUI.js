@@ -9,7 +9,9 @@ import {
   MAX_SAVED_PROFILES,
   READING_THEMES,
   STYLE_PRESETS,
+  buildConfigExportPayload,
   extractProfileSnapshot,
+  parseConfigImportPayload,
   sanitizeConfig,
 } from './config.js';
 import {
@@ -19,6 +21,10 @@ import {
   saveLocalFontRecord,
   scanInstalledLocalFonts,
 } from './localFonts.js';
+import {
+  SHORTCUT_CHECK_ITEMS,
+  detectInternalShortcutConflicts,
+} from './shareShortcuts.js';
 import { getEffectiveVideoMuted } from './videoAudio.js';
 
 const PANEL_CSS = `
@@ -697,6 +703,81 @@ input[type="search"]:focus {
   color: #ff2442;
   background: #fff5f6;
 }
+
+.saved-io-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.io-mini-btn {
+  border: 1px solid #dcdfe6;
+  background: #fff;
+  color: #555;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.io-mini-btn:hover {
+  border-color: #ff2442;
+  color: #ff2442;
+  background: #fff5f6;
+}
+
+.shortcut-check-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.shortcut-check-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px 7px;
+  border: 1px solid #e6e8ed;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 11px;
+}
+
+.shortcut-check-item.is-ok {
+  border-color: rgba(22, 163, 74, 0.4);
+  background: #f0fdf4;
+}
+
+.shortcut-check-item.is-warn {
+  border-color: rgba(217, 119, 6, 0.45);
+  background: #fffbeb;
+}
+
+.shortcut-check-item.is-blocked {
+  border-color: rgba(214, 28, 54, 0.45);
+  background: #fff1f2;
+}
+
+.shortcut-state-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #888;
+  white-space: nowrap;
+}
+
+.shortcut-check-item.is-ok .shortcut-state-badge {
+  color: #15803d;
+}
+
+.shortcut-check-item.is-warn .shortcut-state-badge {
+  color: #b45309;
+}
+
+.shortcut-check-item.is-blocked .shortcut-state-badge {
+  color: #be123c;
+}
 `;
 
 export function createFloatingUI({
@@ -708,6 +789,8 @@ export function createFloatingUI({
   onCancelShareProbe,
   onScanShareContacts,
   onToggleVideoSound,
+  onStartShortcutProbe,
+  onStopShortcutProbe,
   onUserAction,
   onRestartTour,
 }) {
@@ -758,8 +841,15 @@ export function createFloatingUI({
       <div class="saved-bar">
         <div class="saved-bar-head">
           <span>我的保存方案（最多 ${MAX_SAVED_PROFILES} 个）</span>
-          <span data-role="saved-feedback" style="color:#ff2442;font-weight:600;"></span>
+          <div class="saved-io-actions">
+            <button class="io-mini-btn" type="button" data-action="export-config" title="导出当前排版参数与已保存方案为 JSON">导出</button>
+            <label class="io-mini-btn" style="display:inline-flex;align-items:center;cursor:pointer;" title="从 JSON 文件导入排版参数与方案">
+              导入
+              <input type="file" accept=".json,application/json" data-action="import-config" style="display:none;" />
+            </label>
+          </div>
         </div>
+        <div class="status-msg hidden" data-role="saved-feedback" style="color:#ff2442;font-weight:600;"></div>
         <div class="saved-slots" data-role="saved-slots"></div>
         <div class="rename-row hidden" data-role="rename-row">
           <input type="text" maxlength="20" placeholder="输入方案名称..." data-role="rename-input" />
@@ -881,6 +971,17 @@ export function createFloatingUI({
             </div>
             <label class="switch">
               <input type="checkbox" data-bind="onlyAuthorComments" />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-label">
+              <span class="toggle-title">评论区 Enter 键确认发送</span>
+              <span class="toggle-desc">默认开启；Shift+Enter 保留换行，输入法选词时不误发</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-bind="commentSendEnabled" />
               <span class="slider-toggle"></span>
             </label>
           </div>
@@ -1039,7 +1140,7 @@ export function createFloatingUI({
           <div class="toggle-row">
             <div class="toggle-label">
               <span class="toggle-title">选中好友后自动点击「发送」</span>
-              <span class="toggle-desc">关闭时停在确认弹窗，按 Enter 键即可确认发送</span>
+              <span class="toggle-desc">关闭时停在确认弹窗，按 Ctrl + Enter 即可确认发送</span>
             </div>
             <label class="switch">
               <input type="checkbox" data-bind="shareAutoConfirmSend" />
@@ -1065,7 +1166,7 @@ export function createFloatingUI({
             <div class="toggle-row">
               <div class="toggle-label">
                 <span class="toggle-title">启用发送快捷键</span>
-                <span class="toggle-desc">弹出分享确认框时可用键盘直接发送</span>
+                <span class="toggle-desc">弹出好友分享确认框时可用 Ctrl + Enter 直接发送</span>
               </div>
               <label class="switch">
                 <input type="checkbox" data-bind="shareSendEnabled" />
@@ -1074,19 +1175,11 @@ export function createFloatingUI({
             </div>
             <div class="toggle-row">
               <div class="toggle-label">
-                <span class="toggle-title">Enter 键发送</span>
+                <span class="toggle-title">Ctrl + Enter 键发送</span>
+                <span class="toggle-desc">仅作用于好友分享确认框，与评论区 Enter 发送互不冲突</span>
               </div>
               <label class="switch">
-                <input type="checkbox" data-bind="shareSendBindEnter" />
-                <span class="slider-toggle"></span>
-              </label>
-            </div>
-            <div class="toggle-row">
-              <div class="toggle-label">
-                <span class="toggle-title">Shift + Enter 发送</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" data-bind="shareSendBindShiftEnter" />
+                <input type="checkbox" data-bind="shareSendBindCtrlEnter" />
                 <span class="slider-toggle"></span>
               </label>
             </div>
@@ -1147,15 +1240,26 @@ export function createFloatingUI({
               • <strong>Alt + P</strong>：一键开启 / 关闭「纯享文字模式」<br />
               • <strong>Alt + W</strong>：一键开启 / 关闭「只看作者评论」(Writer)<br />
               • <strong>Alt + M</strong>：一键打开 / 关闭视频声音 (Mute)<br />
-              • <strong>Alt + 1~4</strong>：一键分享给对应绑定好友
+              • <strong>Alt + 1~4</strong>：一键分享给对应绑定好友<br />
+              • <strong>Ctrl + Enter</strong>：分享确认框发送给好友<br />
+              • <strong>Enter</strong>：评论区确认发送（Shift+Enter 换行）
             </div>
+          </div>
+
+          <div class="section-box">
+            <div class="inline-group" style="justify-content:space-between;">
+              <span class="section-title">快捷键占用检测</span>
+              <button class="btn" type="button" data-action="toggle-shortcut-probe">开始检测</button>
+            </div>
+            <div class="status-msg" data-role="shortcut-probe-status">浏览器无法静默枚举系统热键（如 NVIDIA / 截图工具）。点击「开始检测」后逐个按下快捷键，检测期间会临时拦截动作不误触发。</div>
+            <div class="shortcut-check-grid" data-role="shortcut-check-grid"></div>
           </div>
         </div>
       </div>
 
       <div class="footer">
         <span>设置自动保存 · 切换笔记即生效</span>
-        <span>Alt+R / P / W</span>
+        <span>Alt+R / P / W / M</span>
       </div>
     </div>
   `;
@@ -1186,22 +1290,80 @@ export function createFloatingUI({
   const probeShareBtn = shadow.querySelector('[data-action="probe-share-contacts"]');
   const saveShareSlotsBtn = shadow.querySelector('[data-action="save-share-slots"]');
   const contactChipsEl = shadow.querySelector('[data-role="contact-chips"]');
+  const toggleShortcutProbeBtn = shadow.querySelector('[data-action="toggle-shortcut-probe"]');
+  const shortcutProbeStatusEl = shadow.querySelector('[data-role="shortcut-probe-status"]');
+  const shortcutCheckGridEl = shadow.querySelector('[data-role="shortcut-check-grid"]');
 
   let scannedFonts = [];
   let scannedShareContacts = [];
   let activeShareSlotIdx = 0;
   let shareProbeActive = false;
+  let shortcutProbeActive = false;
+  let shortcutProbeResults = {};
   let renamingSlotIdx = -1;
   let savedFeedbackTimer = null;
   let isOpen = false;
   let suppressPanelClick = false;
 
-  function flashSavedFeedback(msg) {
+  function flashSavedFeedback(msg, durationMs = 2600) {
     savedFeedbackEl.textContent = msg;
+    savedFeedbackEl.classList.toggle('hidden', !msg);
     if (savedFeedbackTimer) clearTimeout(savedFeedbackTimer);
+    if (!msg) return;
     savedFeedbackTimer = setTimeout(() => {
       savedFeedbackEl.textContent = '';
-    }, 1800);
+      savedFeedbackEl.classList.add('hidden');
+    }, durationMs);
+  }
+
+  function renderShortcutCheckGrid() {
+    if (!shortcutCheckGridEl) return;
+    shortcutCheckGridEl.innerHTML = '';
+    SHORTCUT_CHECK_ITEMS.forEach((item) => {
+      const res = shortcutProbeResults[item.id];
+      const cell = document.createElement('div');
+      let cls = 'shortcut-check-item';
+      let badgeText = '待测';
+      if (res?.status === 'ok') {
+        cls += ' is-ok';
+        badgeText = `✅ ${res.label}`;
+      } else if (res?.status === 'warn') {
+        cls += ' is-warn';
+        badgeText = `⚠ ${res.label}`;
+      } else if (res?.status === 'blocked') {
+        cls += ' is-blocked';
+        badgeText = `⛔ ${res.label}`;
+      }
+      cell.className = cls;
+      cell.title = item.desc;
+      cell.innerHTML = `<span class="hotkey-pill" style="padding:1px 4px;font-size:10.5px;">${item.label}</span><span class="shortcut-state-badge">${badgeText}</span>`;
+      shortcutCheckGridEl.appendChild(cell);
+    });
+  }
+
+  function setShortcutProbeState(state) {
+    shortcutProbeActive = Boolean(state?.active);
+    if (state?.results && typeof state.results === 'object') {
+      shortcutProbeResults = state.results;
+    }
+    if (toggleShortcutProbeBtn) {
+      toggleShortcutProbeBtn.textContent = shortcutProbeActive
+        ? `停止检测 (${state.remainingSec ?? 0}s)`
+        : '开始检测';
+      toggleShortcutProbeBtn.classList.toggle('btn-primary', shortcutProbeActive);
+    }
+    if (shortcutProbeStatusEl) {
+      const internalConflicts = detectInternalShortcutConflicts(getConfig());
+      const prefix = internalConflicts.length > 0 ? `内部冲突：${internalConflicts.join(' ')} ` : '';
+      if (state?.lastEventText) {
+        shortcutProbeStatusEl.textContent = `${prefix}${state.lastEventText}`;
+      } else if (prefix) {
+        shortcutProbeStatusEl.textContent = prefix;
+      }
+      shortcutProbeStatusEl.classList.toggle('is-probing', shortcutProbeActive);
+      shortcutProbeStatusEl.classList.toggle('is-error', internalConflicts.length > 0 && !shortcutProbeActive);
+    }
+    renderShortcutCheckGrid();
   }
 
   function renderSavedProfiles() {
@@ -1638,6 +1800,7 @@ export function createFloatingUI({
     renderSavedProfiles();
     renderShareSlots();
     renderShareContactChips();
+    renderShortcutCheckGrid();
   }
 
   function setOpen(nextOpen) {
@@ -1700,6 +1863,62 @@ export function createFloatingUI({
   shadow.querySelector('[data-action="reset"]').addEventListener('click', () => {
     resetConfig();
     syncUI();
+  });
+
+  shadow.querySelector('[data-action="export-config"]').addEventListener('click', () => {
+    const payload = buildConfigExportPayload(getConfig());
+    const json = JSON.stringify(payload, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `xhs-typography-config-${dateTag}.json`;
+    (document.body || document.documentElement).appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    flashSavedFeedback('已导出排版配置 JSON');
+  });
+
+  shadow.querySelector('[data-action="import-config"]').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = parseConfigImportPayload(text, getConfig());
+      if (!res.ok) {
+        flashSavedFeedback(`导入失败：${res.error}`, 5000);
+        return;
+      }
+      updateConfig({ ...res.patch, enabled: true });
+      syncUI();
+      if (res.missingLocalFonts.length > 0) {
+        flashSavedFeedback(
+          `已导入（提示：未检测到本地字体 ${res.missingLocalFonts.join('、')}，将回退默认）`,
+          6000
+        );
+      } else {
+        flashSavedFeedback(
+          res.hasSavedProfiles
+            ? `已导入配置及 ${res.profileCount} 个方案`
+            : '已导入当前排版配置',
+          3600
+        );
+      }
+    } catch (err) {
+      flashSavedFeedback(`导入失败：${err?.message || '读取文件出错'}`, 5000);
+    }
+  });
+
+  toggleShortcutProbeBtn?.addEventListener('click', () => {
+    if (shortcutProbeActive) {
+      onStopShortcutProbe?.();
+    } else {
+      toggleShortcutProbeBtn.blur();
+      onStartShortcutProbe?.();
+    }
   });
 
   shadow.querySelector('[data-action="confirm-rename"]').addEventListener('click', () => {
@@ -1954,6 +2173,7 @@ export function createFloatingUI({
     syncUI,
     syncVideoButton,
     setShareProbeState,
+    setShortcutProbeState,
     openPanel(tabName) {
       if (tabName) {
         updateConfig({ activeTab: tabName });

@@ -7,6 +7,8 @@
  * for Xiaohongshu Typography Helper (Userscript + Chrome/Edge MV3 Extension).
  */
 const STORAGE_KEY = 'xhs_typo_helper_guided_config_v1';
+const EXPORT_SCHEMA = 'xhs-typography-helper-config';
+const EXPORT_SCHEMA_VERSION = 1;
 const LOCAL_FONT_FAMILY_NAME = 'XHS_Local_Custom_Font';
 const FONT_PRESETS = [
   { id: 'inherit', label: '网页默认字体', css: '' },
@@ -117,7 +119,7 @@ const DEFAULT_CONFIG = {
   // Note title & body
   noteTitleSize: 21,
   noteFontSize: 17,
-  noteFontWeight: 400,
+  noteFontWeight: 450,
   noteLineHeight: 1.85,
   noteLetterSpacing: 0.04,
   noteParaGap: 12,
@@ -138,11 +140,11 @@ const DEFAULT_CONFIG = {
   commentGap: 14,
 
   // Fonts & Layout
-  fontFamilyPreset: 'system-sans',
+  fontFamilyPreset: 'kaiti',
   customFontFamily: '',
   localFontFileName: '',
   fontApplyScope: 'all', // 'all' | 'note-only'
-  lockPanelWidth: false,
+  lockPanelWidth: true,
   panelWidth: 520,
   modalMaxWidth: 1180,
   modalHeightVh: 92,
@@ -166,8 +168,8 @@ const DEFAULT_CONFIG = {
   shareQuickSlots: DEFAULT_SHARE_SLOTS,
   detectedShareContacts: [],
   shareSendEnabled: true,
-  shareSendBindEnter: true,
-  shareSendBindShiftEnter: true,
+  shareSendBindCtrlEnter: true,
+  commentSendEnabled: true,
   shareShowToast: true,
 
   // UI state
@@ -283,6 +285,113 @@ function extractProfileSnapshot(cfg) {
   });
   return snap;
 }
+function buildConfigExportPayload(cfg) {
+  const safe = sanitizeConfig(cfg);
+  return {
+    schema: EXPORT_SCHEMA,
+    schemaVersion: EXPORT_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    current: extractProfileSnapshot(safe),
+    savedProfiles: safe.savedProfiles.map((p) => ({
+      id: p.id,
+      name: p.name,
+      savedAt: p.savedAt,
+      data: { ...p.data },
+    })),
+  };
+}
+function parseConfigImportPayload(rawInput, currentConfig = DEFAULT_CONFIG) {
+  let parsed = rawInput;
+  if (typeof rawInput === 'string') {
+    const trimmed = rawInput.trim();
+    if (!trimmed) {
+      return { ok: false, error: '导入文件内容为空。' };
+    }
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return { ok: false, error: '无法解析 JSON 文件，请确认文件格式未损坏。' };
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, error: '导入文件格式不正确：根节点必须是 JSON 对象。' };
+  }
+
+  if (parsed.schema !== EXPORT_SCHEMA) {
+    return {
+      ok: false,
+      error: `不支持的配置文件类型（schema 不匹配），请使用本插件导出的 JSON 文件。`,
+    };
+  }
+
+  const version = Number(parsed.schemaVersion);
+  if (!Number.isInteger(version) || version < 1 || version > EXPORT_SCHEMA_VERSION) {
+    return {
+      ok: false,
+      error: `不支持的配置版本号（schemaVersion: ${parsed.schemaVersion}），请升级插件后重试。`,
+    };
+  }
+
+  if (!parsed.current || typeof parsed.current !== 'object' || Array.isArray(parsed.current)) {
+    return { ok: false, error: '导入文件缺少 current 排版配置对象。' };
+  }
+
+  const base = sanitizeConfig(currentConfig);
+  const pickedCurrent = {};
+  PROFILE_DATA_KEYS.forEach((k) => {
+    if (k in parsed.current) {
+      pickedCurrent[k] = parsed.current[k];
+    }
+  });
+
+  const sanitizedCurrent = sanitizeConfig({ ...base, ...pickedCurrent });
+  const currentPatch = extractProfileSnapshot(sanitizedCurrent);
+
+  const hasSavedProfiles = Array.isArray(parsed.savedProfiles);
+  const importedProfiles = hasSavedProfiles
+    ? sanitizeSavedProfiles(parsed.savedProfiles).map((p) => {
+        const mergedProfileData = sanitizeConfig({ ...base, ...p.data });
+        const cleanedData = {};
+        PROFILE_DATA_KEYS.forEach((k) => {
+          if (k in p.data) cleanedData[k] = mergedProfileData[k];
+        });
+        return { ...p, data: cleanedData };
+      })
+    : base.savedProfiles;
+
+  const localLoadedName = (base.localFontFileName || '').trim();
+  const missingLocalFontsSet = new Set();
+  if (
+    currentPatch.fontFamilyPreset === 'local-file' &&
+    currentPatch.localFontFileName &&
+    currentPatch.localFontFileName !== localLoadedName
+  ) {
+    missingLocalFontsSet.add(currentPatch.localFontFileName);
+  }
+  importedProfiles.forEach((p) => {
+    if (
+      p.data?.fontFamilyPreset === 'local-file' &&
+      p.data?.localFontFileName &&
+      p.data.localFontFileName !== localLoadedName
+    ) {
+      missingLocalFontsSet.add(p.data.localFontFileName);
+    }
+  });
+
+  const patch = {
+    ...currentPatch,
+    ...(hasSavedProfiles ? { savedProfiles: importedProfiles } : {}),
+  };
+
+  return {
+    ok: true,
+    patch,
+    profileCount: hasSavedProfiles ? importedProfiles.length : 0,
+    hasSavedProfiles,
+    missingLocalFonts: Array.from(missingLocalFontsSet),
+  };
+}
 
 function sanitizeSavedProfiles(rawProfiles) {
   if (!Array.isArray(rawProfiles)) return [];
@@ -379,8 +488,8 @@ function sanitizeConfig(raw) {
     shareQuickSlots: sanitizeShareSlots(merged.shareQuickSlots),
     detectedShareContacts: sanitizeDetectedContacts(merged.detectedShareContacts),
     shareSendEnabled: merged.shareSendEnabled !== false,
-    shareSendBindEnter: merged.shareSendBindEnter !== false,
-    shareSendBindShiftEnter: merged.shareSendBindShiftEnter !== false,
+    shareSendBindCtrlEnter: merged.shareSendBindCtrlEnter !== false,
+    commentSendEnabled: merged.commentSendEnabled !== false,
     shareShowToast: merged.shareShowToast !== false,
 
     showFab: merged.showFab !== false,
@@ -637,12 +746,15 @@ const shareSlotsEl = document.getElementById('shareSlots');
 const shareScanStatusEl = document.getElementById('shareScanStatus');
 const contactChipsEl = document.getElementById('contactChips');
 
-function flashSavedFeedback(msg) {
+function flashSavedFeedback(msg, durationMs = 2600) {
   savedFeedbackEl.textContent = msg;
+  savedFeedbackEl.classList.toggle('hidden', !msg);
   if (savedFeedbackTimer) clearTimeout(savedFeedbackTimer);
+  if (!msg) return;
   savedFeedbackTimer = setTimeout(() => {
     savedFeedbackEl.textContent = '';
-  }, 1800);
+    savedFeedbackEl.classList.add('hidden');
+  }, durationMs);
 }
 
 function renderSavedProfiles() {
@@ -1016,6 +1128,62 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   currentConfig = sanitizeConfig(DEFAULT_CONFIG);
   render();
   chrome.storage.local.set({ [STORAGE_KEY]: currentConfig });
+});
+
+document.getElementById('exportConfigBtn').addEventListener('click', () => {
+  const payload = buildConfigExportPayload(currentConfig);
+  const json = JSON.stringify(payload, null, 2);
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const dateTag = new Date().toISOString().slice(0, 10);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `xhs-typography-config-${dateTag}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  flashSavedFeedback('已导出排版配置 JSON');
+});
+
+document.getElementById('importConfigInput').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const res = parseConfigImportPayload(text, currentConfig);
+    if (!res.ok) {
+      flashSavedFeedback(`导入失败：${res.error}`, 5000);
+      return;
+    }
+    saveConfig({ ...res.patch, enabled: true });
+    if (res.missingLocalFonts.length > 0) {
+      flashSavedFeedback(
+        `已导入（提示：未检测到本地字体 ${res.missingLocalFonts.join('、')}，将回退默认）`,
+        6000
+      );
+    } else {
+      flashSavedFeedback(
+        res.hasSavedProfiles
+          ? `已导入配置及 ${res.profileCount} 个方案`
+          : '已导入当前排版配置',
+        3600
+      );
+    }
+  } catch (err) {
+    flashSavedFeedback(`导入失败：${err?.message || '读取文件出错'}`, 5000);
+  }
+});
+
+document.getElementById('openShortcutCheckBtn')?.addEventListener('click', async () => {
+  saveConfig({ activeTab: 'advanced' });
+  const res = await sendToActiveXhsTab({ type: 'XHS_TYPO_OPEN_PANEL', tab: 'advanced' });
+  if (res.noTab) {
+    chrome.tabs.create({ url: 'https://www.xiaohongshu.com/explore' });
+  } else {
+    window.close();
+  }
 });
 
 document.getElementById('confirmRenameBtn').addEventListener('click', () => {

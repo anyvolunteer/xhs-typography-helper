@@ -1,8 +1,11 @@
 /**
  * Xiaohongshu Share & Send Shortcuts:
- * 1. Adopted from 小红书发送快捷键-1.1.txt: Enter / Shift+Enter in .share-popup-container triggers "发送".
- * 2. Quick-Share to Contact: Alt+1..Alt+4 opens "分享至", selects the configured friend (by name or index),
+ * 1. In .share-popup-container: Ctrl+Enter triggers "发送" (toggleable, default ON).
+ * 2. In comment editor (#content-textarea / .engage-bar / .comments-container): Enter triggers "发送"
+ *    (toggleable, default ON; Shift+Enter stays newline; ignores IME composition).
+ * 3. Quick-Share to Contact: Alt+1..Alt+4 opens "分享至", selects the configured friend (by name or index),
  *    and optionally auto-clicks "发送".
+ * 4. Shortcut self-check helpers (internal conflict check + event matching).
  */
 
 const SEND_BUTTON_SELECTORS = [
@@ -88,7 +91,162 @@ export function triggerShareSend(config, doc = document) {
   }
   btn.click();
   if (config.shareShowToast) {
-    showShareToast('已触发发送', doc);
+    showShareToast('已触发好友分享发送 (Ctrl+Enter)', doc);
+  }
+  return true;
+}
+
+const COMMENT_EDITOR_SELECTORS = [
+  '#content-textarea',
+  '.engage-bar .content-edit',
+  '.engage-bar [contenteditable="true"]',
+  '.engage-bar textarea',
+  '.input-box [contenteditable="true"]',
+  '.input-box textarea',
+  '.comments-container [contenteditable="true"]',
+  '.comments-container textarea',
+  '.reply-input [contenteditable="true"]',
+  '.reply-input textarea',
+  '.comment-input [contenteditable="true"]',
+  '.comment-input textarea',
+];
+
+const COMMENT_SEND_BUTTON_SELECTORS = [
+  'button.btn.submit',
+  'button.submit',
+  'button[class*="submit"]',
+  'button[class*="send"]',
+];
+
+export function getEventPrimaryTarget(e, doc = document) {
+  const pathTarget =
+    typeof e?.composedPath === 'function' ? e.composedPath()[0] : null;
+  return pathTarget || e?.target || doc?.activeElement || null;
+}
+
+function isInOwnUiOrSharePopup(el) {
+  if (!el || typeof el.closest !== 'function') return false;
+  return Boolean(
+    el.closest('#xhs-typo-helper-host') ||
+      el.closest('.share-popup-container') ||
+      el.closest('.xhs-note-share-popup')
+  );
+}
+
+export function getCommentEditorTarget(e, doc = document) {
+  const candidates = [
+    typeof e?.composedPath === 'function' ? e.composedPath()[0] : null,
+    e?.target,
+    doc?.activeElement,
+  ];
+  for (const el of candidates) {
+    if (!el || !el.tagName) continue;
+    if (isInOwnUiOrSharePopup(el)) continue;
+
+    const tag = el.tagName.toUpperCase();
+    const editable =
+      tag === 'TEXTAREA' ||
+      el.isContentEditable ||
+      el.getAttribute?.('contenteditable') === 'true';
+    if (!editable) continue;
+
+    if (typeof el.matches === 'function') {
+      for (const sel of COMMENT_EDITOR_SELECTORS) {
+        try {
+          if (el.matches(sel)) return el;
+        } catch {
+          // ignore
+        }
+      }
+    }
+    if (el.id === 'content-textarea') return el;
+
+    if (typeof el.closest === 'function') {
+      const matchedParent = el.closest(
+        '.engage-bar-container, .engage-bar, .input-box, .comments-container, .reply-input, .comment-input'
+      );
+      if (matchedParent && !isInOwnUiOrSharePopup(matchedParent)) {
+        return el;
+      }
+      const editableHost = el.closest('#content-textarea, [contenteditable="true"]');
+      if (
+        editableHost &&
+        !isInOwnUiOrSharePopup(editableHost) &&
+        editableHost.closest(
+          '.engage-bar-container, .engage-bar, .input-box, .comments-container, .reply-input, .comment-input'
+        )
+      ) {
+        return editableHost;
+      }
+    }
+  }
+  return null;
+}
+
+function isButtonEffectivelyDisabled(btn) {
+  if (!btn) return true;
+  if (btn.disabled) return true;
+  if (btn.getAttribute?.('aria-disabled') === 'true') return true;
+  if (btn.classList?.contains('disabled') || btn.classList?.contains('gray')) return true;
+  return false;
+}
+
+function editorHasCommentContent(el) {
+  if (!el) return false;
+  const tag = (el.tagName || '').toUpperCase();
+  if (tag === 'TEXTAREA' || tag === 'INPUT') {
+    return Boolean((el.value || '').trim());
+  }
+  if ((el.textContent || '').trim()) return true;
+  if (typeof el.querySelector === 'function' && el.querySelector('img')) return true;
+  return false;
+}
+
+export function findCommentSendButton(targetEl, doc = document) {
+  const scopes = [];
+  if (targetEl && typeof targetEl.closest === 'function') {
+    const nearScope = targetEl.closest(
+      '.engage-bar-container, .engage-bar, .input-box, .reply-input, .comment-input, .comments-container'
+    );
+    if (nearScope) scopes.push(nearScope);
+  }
+  if (doc?.querySelector) {
+    const noteEngage = doc.querySelector('#noteContainer .engage-bar, #noteContainer .input-box');
+    if (noteEngage && !scopes.includes(noteEngage)) scopes.push(noteEngage);
+  }
+
+  for (const scope of scopes) {
+    for (const sel of COMMENT_SEND_BUTTON_SELECTORS) {
+      try {
+        const candidates = scope.querySelectorAll(sel);
+        for (const btn of candidates) {
+          if (isInOwnUiOrSharePopup(btn)) continue;
+          if (!isElementVisible(btn)) continue;
+          return btn;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    const buttons = scope.querySelectorAll('button');
+    for (const btn of buttons) {
+      if (isInOwnUiOrSharePopup(btn)) continue;
+      if (!isElementVisible(btn)) continue;
+      const text = (btn.textContent || '').trim();
+      if (text === '发送' || text === '发布') return btn;
+    }
+  }
+  return null;
+}
+
+export function triggerCommentSend(config, targetEl, doc = document) {
+  if (!config.commentSendEnabled) return false;
+  if (!editorHasCommentContent(targetEl)) return false;
+  const btn = findCommentSendButton(targetEl, doc);
+  if (!btn || isButtonEffectivelyDisabled(btn)) return false;
+  btn.click();
+  if (config.shareShowToast) {
+    showShareToast('已触发评论发送 (Enter)', doc);
   }
   return true;
 }
@@ -303,7 +461,10 @@ export async function runQuickShareSlot(slot, config, doc = document) {
     }
 
     if (config.shareShowToast) {
-      showShareToast(`已选中「${matched.name}」${config.shareSendEnabled ? '，按 Enter 即可发送' : ''}`, doc);
+      showShareToast(
+        `已选中「${matched.name}」${config.shareSendEnabled && config.shareSendBindCtrlEnter ? '，按 Ctrl+Enter 即可发送' : ''}`,
+        doc
+      );
     }
     return true;
   } finally {
@@ -443,6 +604,17 @@ export function startShareContactProbe({
   };
 }
 
+const NON_TEXT_INPUT_TYPES = new Set([
+  'range',
+  'checkbox',
+  'radio',
+  'button',
+  'submit',
+  'reset',
+  'color',
+  'file',
+]);
+
 export function isEditableEventTarget(e, doc = document) {
   const pathTarget =
     typeof e.composedPath === 'function' ? e.composedPath()[0] : null;
@@ -450,47 +622,142 @@ export function isEditableEventTarget(e, doc = document) {
   for (const el of candidates) {
     if (!el || !el.tagName) continue;
     const tag = el.tagName.toUpperCase();
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) {
+    if (tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) {
       return true;
+    }
+    if (tag === 'INPUT') {
+      const inputType = String(el.type || el.getAttribute?.('type') || '').toLowerCase();
+      if (!NON_TEXT_INPUT_TYPES.has(inputType)) {
+        return true;
+      }
     }
   }
   return false;
 }
 
+export function isEnterKeyEvent(e) {
+  return e?.key === 'Enter' || e?.code === 'Enter' || e?.code === 'NumpadEnter';
+}
+
+export function resolveAltLetterKey(e) {
+  if (!e?.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return '';
+  const key = typeof e.key === 'string' ? e.key.toLowerCase() : '';
+  if (key === 'r' || key === 'p' || key === 'w' || key === 'm') return key;
+  const code = typeof e.code === 'string' ? e.code : '';
+  if (code === 'KeyR') return 'r';
+  if (code === 'KeyP') return 'p';
+  if (code === 'KeyW') return 'w';
+  if (code === 'KeyM') return 'm';
+  return '';
+}
+
+export function resolveAltDigitKey(e) {
+  if (!e?.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return '';
+  if (e.key >= '1' && e.key <= '4') return e.key;
+  const match = /^Digit([1-4])$/.exec(e.code || '');
+  return match ? match[1] : '';
+}
+
+export const SHORTCUT_CHECK_ITEMS = [
+  { id: 'Alt+R', label: 'Alt + R', desc: '排版总开关' },
+  { id: 'Alt+P', label: 'Alt + P', desc: '纯享文字模式' },
+  { id: 'Alt+W', label: 'Alt + W', desc: '只看作者评论' },
+  { id: 'Alt+M', label: 'Alt + M', desc: '视频声音开关' },
+  { id: 'Alt+1', label: 'Alt + 1', desc: '快捷分享槽位 1' },
+  { id: 'Alt+2', label: 'Alt + 2', desc: '快捷分享槽位 2' },
+  { id: 'Alt+3', label: 'Alt + 3', desc: '快捷分享槽位 3' },
+  { id: 'Alt+4', label: 'Alt + 4', desc: '快捷分享槽位 4' },
+  { id: 'Ctrl+Enter', label: 'Ctrl + Enter', desc: '分享好友发送' },
+  { id: 'Enter', label: 'Enter', desc: '评论区确认发送' },
+];
+
+export function matchPluginShortcut(e) {
+  const altLetter = resolveAltLetterKey(e);
+  if (altLetter) {
+    return `Alt+${altLetter.toUpperCase()}`;
+  }
+  const altDigit = resolveAltDigitKey(e);
+  if (altDigit) {
+    return `Alt+${altDigit}`;
+  }
+  if (isEnterKeyEvent(e)) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+      return 'Ctrl+Enter';
+    }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      return 'Enter';
+    }
+  }
+  return '';
+}
+
+export function detectInternalShortcutConflicts(config) {
+  const conflicts = [];
+  const seenHotkeys = new Set();
+  const reserved = new Set(['Alt+R', 'Alt+P', 'Alt+W', 'Alt+M']);
+  (config?.shareQuickSlots || []).forEach((slot) => {
+    if (!slot?.enabled || !slot?.hotkey) return;
+    if (reserved.has(slot.hotkey)) {
+      conflicts.push(`分享槽位快捷键 ${slot.hotkey} 与排版核心快捷键冲突。`);
+    }
+    if (seenHotkeys.has(slot.hotkey)) {
+      conflicts.push(`存在重复启用的分享快捷键：${slot.hotkey}。`);
+    }
+    seenHotkeys.add(slot.hotkey);
+  });
+  return conflicts;
+}
+
 export function handleShareKeydown(e, getConfig, doc = document) {
-  if (e.isComposing) return;
+  if (e.isComposing || e.repeat) return;
   const config = getConfig();
   const isInput = isEditableEventTarget(e, doc);
 
-  // 1. Enter / Shift+Enter to trigger "发送" in .share-popup-container
-  if (config.shareSendEnabled) {
-    const popup = doc.querySelector('.share-popup-container');
-    if (popup && isElementVisible(popup)) {
-      const isEnter = e.key === 'Enter';
-      const isShiftEnter = isEnter && e.shiftKey;
-      const isPlainEnter = isEnter && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
-
-      if (!(isInput && isPlainEnter)) {
-        const shouldSend =
-          (isPlainEnter && config.shareSendBindEnter) ||
-          (isShiftEnter && config.shareSendBindShiftEnter);
-        if (shouldSend) {
-          e.preventDefault();
-          e.stopPropagation();
-          triggerShareSend(config, doc);
-          return;
-        }
-      }
+  // 1. Ctrl+Enter to trigger "发送" in .share-popup-container (only Ctrl+Enter supported)
+  const popup = doc.querySelector('.share-popup-container');
+  const sharePopupVisible = Boolean(popup && isElementVisible(popup));
+  if (sharePopupVisible) {
+    const isEnter = isEnterKeyEvent(e);
+    const isCtrlEnter = isEnter && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+    if (config.shareSendEnabled && config.shareSendBindCtrlEnter && isCtrlEnter) {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerShareSend(config, doc);
+      return;
+    }
+    // Never hijack plain Enter for comments while the share popup is open
+    if (isEnter && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      return;
     }
   }
 
-  // 2. Alt + 1..4 Quick-Share to Contact
+  // 2. Plain Enter in Xiaohongshu comment box triggers comment "发送" (Shift+Enter stays newline)
+  if (
+    config.commentSendEnabled &&
+    isEnterKeyEvent(e) &&
+    !e.shiftKey &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.metaKey
+  ) {
+    const commentEditor = getCommentEditorTarget(e, doc);
+    if (commentEditor) {
+      const sent = triggerCommentSend(config, commentEditor, doc);
+      if (sent) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      return;
+    }
+  }
+
+  // 3. Alt + 1..4 Quick-Share to Contact
   if (!config.shareQuickEnabled) return;
-  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   if (isInput) return;
 
-  if (e.key >= '1' && e.key <= '4') {
-    const hotkey = `Alt+${e.key}`;
+  const digit = resolveAltDigitKey(e);
+  if (digit) {
+    const hotkey = `Alt+${digit}`;
     const slot = (config.shareQuickSlots || []).find((s) => s.enabled && s.hotkey === hotkey);
     if (slot) {
       e.preventDefault();

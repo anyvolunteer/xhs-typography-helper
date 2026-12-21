@@ -528,3 +528,26 @@ input[type="text"]:focus {
   color: #ff2442;
   background: #fff5f6;
 }
+
+.saved-io-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.io-mini-btn {
+  border: 1px solid #dcdfe6;
+  background: #fff;
+  color: #555;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.io-mini-btn:hover {
+  border-color: #ff2442;
+  color: #ff2442;
+  background: #fff5f6;
+}

@@ -188,6 +188,35 @@
       color: #999;
       width: 180px;
     }
+    .comment-input-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      margin-right: 10px;
+    }
+    #content-textarea {
+      flex: 1;
+      min-height: 32px;
+      max-height: 70px;
+      overflow-y: auto;
+      background: #f5f5f5;
+      border-radius: 16px;
+      padding: 6px 12px;
+      font-size: 13px;
+      color: #333;
+      outline: none;
+    }
+    button.btn.submit {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 999px;
+      background: #ff2442;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
     .share-wrapper {
       cursor: pointer;
       padding: 4px 8px;
@@ -368,7 +397,10 @@
         </div>
 
         <div class="interactions engage-bar">
-          <div class="fake-input">说点什么...</div>
+          <div class="input-box comment-input-box">
+            <div id="content-textarea" class="content-edit" contenteditable="true" data-placeholder="说点什么..."></div>
+            <button type="button" class="btn submit" id="mockCommentSendBtn">发送</button>
+          </div>
           <div style="display:flex;align-items:center;gap:10px;">
             <span>❤️ 786 &nbsp; ⭐ 296 &nbsp; 💬 62</span>
             <div class="share-wrapper" title="分享">
@@ -442,6 +474,13 @@
     sendBtn.addEventListener('click', () => {
       shareContainer.classList.remove('is-open');
       window.__lastMockSharedTo = confirmName.textContent;
+    });
+    const mockCommentSendBtn = document.getElementById('mockCommentSendBtn');
+    const mockCommentBox = document.getElementById('content-textarea');
+    mockCommentSendBtn.addEventListener('click', () => {
+      window.__lastMockComment = mockCommentBox.textContent;
+      window.__mockCommentSendCount = (window.__mockCommentSendCount || 0) + 1;
+      mockCommentBox.textContent = '';
     });
   </script>
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "小红书阅读排版助手（新手引导版）",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "解决小红书网页端文字密集问题：正文与评论区独立调节字号、行高、字间距、长段智能分段、侧栏加宽与本机字体选择。",
   "permissions": ["storage"],
   "host_permissions": ["https://www.xiaohongshu.com/*"],

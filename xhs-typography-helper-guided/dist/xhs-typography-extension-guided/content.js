@@ -7,6 +7,8 @@
  * for Xiaohongshu Typography Helper (Userscript + Chrome/Edge MV3 Extension).
  */
 const STORAGE_KEY = 'xhs_typo_helper_guided_config_v1';
+const EXPORT_SCHEMA = 'xhs-typography-helper-config';
+const EXPORT_SCHEMA_VERSION = 1;
 const LOCAL_FONT_FAMILY_NAME = 'XHS_Local_Custom_Font';
 const FONT_PRESETS = [
   { id: 'inherit', label: '网页默认字体', css: '' },
@@ -117,7 +119,7 @@ const DEFAULT_CONFIG = {
   // Note title & body
   noteTitleSize: 21,
   noteFontSize: 17,
-  noteFontWeight: 400,
+  noteFontWeight: 450,
   noteLineHeight: 1.85,
   noteLetterSpacing: 0.04,
   noteParaGap: 12,
@@ -138,11 +140,11 @@ const DEFAULT_CONFIG = {
   commentGap: 14,
 
   // Fonts & Layout
-  fontFamilyPreset: 'system-sans',
+  fontFamilyPreset: 'kaiti',
   customFontFamily: '',
   localFontFileName: '',
   fontApplyScope: 'all', // 'all' | 'note-only'
-  lockPanelWidth: false,
+  lockPanelWidth: true,
   panelWidth: 520,
   modalMaxWidth: 1180,
   modalHeightVh: 92,
@@ -166,8 +168,8 @@ const DEFAULT_CONFIG = {
   shareQuickSlots: DEFAULT_SHARE_SLOTS,
   detectedShareContacts: [],
   shareSendEnabled: true,
-  shareSendBindEnter: true,
-  shareSendBindShiftEnter: true,
+  shareSendBindCtrlEnter: true,
+  commentSendEnabled: true,
   shareShowToast: true,
 
   // UI state
@@ -283,6 +285,113 @@ function extractProfileSnapshot(cfg) {
   });
   return snap;
 }
+function buildConfigExportPayload(cfg) {
+  const safe = sanitizeConfig(cfg);
+  return {
+    schema: EXPORT_SCHEMA,
+    schemaVersion: EXPORT_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    current: extractProfileSnapshot(safe),
+    savedProfiles: safe.savedProfiles.map((p) => ({
+      id: p.id,
+      name: p.name,
+      savedAt: p.savedAt,
+      data: { ...p.data },
+    })),
+  };
+}
+function parseConfigImportPayload(rawInput, currentConfig = DEFAULT_CONFIG) {
+  let parsed = rawInput;
+  if (typeof rawInput === 'string') {
+    const trimmed = rawInput.trim();
+    if (!trimmed) {
+      return { ok: false, error: '导入文件内容为空。' };
+    }
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return { ok: false, error: '无法解析 JSON 文件，请确认文件格式未损坏。' };
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, error: '导入文件格式不正确：根节点必须是 JSON 对象。' };
+  }
+
+  if (parsed.schema !== EXPORT_SCHEMA) {
+    return {
+      ok: false,
+      error: `不支持的配置文件类型（schema 不匹配），请使用本插件导出的 JSON 文件。`,
+    };
+  }
+
+  const version = Number(parsed.schemaVersion);
+  if (!Number.isInteger(version) || version < 1 || version > EXPORT_SCHEMA_VERSION) {
+    return {
+      ok: false,
+      error: `不支持的配置版本号（schemaVersion: ${parsed.schemaVersion}），请升级插件后重试。`,
+    };
+  }
+
+  if (!parsed.current || typeof parsed.current !== 'object' || Array.isArray(parsed.current)) {
+    return { ok: false, error: '导入文件缺少 current 排版配置对象。' };
+  }
+
+  const base = sanitizeConfig(currentConfig);
+  const pickedCurrent = {};
+  PROFILE_DATA_KEYS.forEach((k) => {
+    if (k in parsed.current) {
+      pickedCurrent[k] = parsed.current[k];
+    }
+  });
+
+  const sanitizedCurrent = sanitizeConfig({ ...base, ...pickedCurrent });
+  const currentPatch = extractProfileSnapshot(sanitizedCurrent);
+
+  const hasSavedProfiles = Array.isArray(parsed.savedProfiles);
+  const importedProfiles = hasSavedProfiles
+    ? sanitizeSavedProfiles(parsed.savedProfiles).map((p) => {
+        const mergedProfileData = sanitizeConfig({ ...base, ...p.data });
+        const cleanedData = {};
+        PROFILE_DATA_KEYS.forEach((k) => {
+          if (k in p.data) cleanedData[k] = mergedProfileData[k];
+        });
+        return { ...p, data: cleanedData };
+      })
+    : base.savedProfiles;
+
+  const localLoadedName = (base.localFontFileName || '').trim();
+  const missingLocalFontsSet = new Set();
+  if (
+    currentPatch.fontFamilyPreset === 'local-file' &&
+    currentPatch.localFontFileName &&
+    currentPatch.localFontFileName !== localLoadedName
+  ) {
+    missingLocalFontsSet.add(currentPatch.localFontFileName);
+  }
+  importedProfiles.forEach((p) => {
+    if (
+      p.data?.fontFamilyPreset === 'local-file' &&
+      p.data?.localFontFileName &&
+      p.data.localFontFileName !== localLoadedName
+    ) {
+      missingLocalFontsSet.add(p.data.localFontFileName);
+    }
+  });
+
+  const patch = {
+    ...currentPatch,
+    ...(hasSavedProfiles ? { savedProfiles: importedProfiles } : {}),
+  };
+
+  return {
+    ok: true,
+    patch,
+    profileCount: hasSavedProfiles ? importedProfiles.length : 0,
+    hasSavedProfiles,
+    missingLocalFonts: Array.from(missingLocalFontsSet),
+  };
+}
 
 function sanitizeSavedProfiles(rawProfiles) {
   if (!Array.isArray(rawProfiles)) return [];
@@ -379,8 +488,8 @@ function sanitizeConfig(raw) {
     shareQuickSlots: sanitizeShareSlots(merged.shareQuickSlots),
     detectedShareContacts: sanitizeDetectedContacts(merged.detectedShareContacts),
     shareSendEnabled: merged.shareSendEnabled !== false,
-    shareSendBindEnter: merged.shareSendBindEnter !== false,
-    shareSendBindShiftEnter: merged.shareSendBindShiftEnter !== false,
+    shareSendBindCtrlEnter: merged.shareSendBindCtrlEnter !== false,
+    commentSendEnabled: merged.commentSendEnabled !== false,
     shareShowToast: merged.shareShowToast !== false,
 
     showFab: merged.showFab !== false,
@@ -1362,9 +1471,12 @@ function syncCommentAuthorFilter(config, doc = document) {
 // --- shared/shareShortcuts.js ---
 /**
  * Xiaohongshu Share & Send Shortcuts:
- * 1. Adopted from 小红书发送快捷键-1.1.txt: Enter / Shift+Enter in .share-popup-container triggers "发送".
- * 2. Quick-Share to Contact: Alt+1..Alt+4 opens "分享至", selects the configured friend (by name or index),
+ * 1. In .share-popup-container: Ctrl+Enter triggers "发送" (toggleable, default ON).
+ * 2. In comment editor (#content-textarea / .engage-bar / .comments-container): Enter triggers "发送"
+ *    (toggleable, default ON; Shift+Enter stays newline; ignores IME composition).
+ * 3. Quick-Share to Contact: Alt+1..Alt+4 opens "分享至", selects the configured friend (by name or index),
  *    and optionally auto-clicks "发送".
+ * 4. Shortcut self-check helpers (internal conflict check + event matching).
  */
 
 const SEND_BUTTON_SELECTORS = [
@@ -1447,7 +1559,158 @@ function triggerShareSend(config, doc = document) {
   }
   btn.click();
   if (config.shareShowToast) {
-    showShareToast('已触发发送', doc);
+    showShareToast('已触发好友分享发送 (Ctrl+Enter)', doc);
+  }
+  return true;
+}
+
+const COMMENT_EDITOR_SELECTORS = [
+  '#content-textarea',
+  '.engage-bar .content-edit',
+  '.engage-bar [contenteditable="true"]',
+  '.engage-bar textarea',
+  '.input-box [contenteditable="true"]',
+  '.input-box textarea',
+  '.comments-container [contenteditable="true"]',
+  '.comments-container textarea',
+  '.reply-input [contenteditable="true"]',
+  '.reply-input textarea',
+  '.comment-input [contenteditable="true"]',
+  '.comment-input textarea',
+];
+
+const COMMENT_SEND_BUTTON_SELECTORS = [
+  'button.btn.submit',
+  'button.submit',
+  'button[class*="submit"]',
+  'button[class*="send"]',
+];
+function getEventPrimaryTarget(e, doc = document) {
+  const pathTarget =
+    typeof e?.composedPath === 'function' ? e.composedPath()[0] : null;
+  return pathTarget || e?.target || doc?.activeElement || null;
+}
+
+function isInOwnUiOrSharePopup(el) {
+  if (!el || typeof el.closest !== 'function') return false;
+  return Boolean(
+    el.closest('#xhs-typo-helper-host') ||
+      el.closest('.share-popup-container') ||
+      el.closest('.xhs-note-share-popup')
+  );
+}
+function getCommentEditorTarget(e, doc = document) {
+  const candidates = [
+    typeof e?.composedPath === 'function' ? e.composedPath()[0] : null,
+    e?.target,
+    doc?.activeElement,
+  ];
+  for (const el of candidates) {
+    if (!el || !el.tagName) continue;
+    if (isInOwnUiOrSharePopup(el)) continue;
+
+    const tag = el.tagName.toUpperCase();
+    const editable =
+      tag === 'TEXTAREA' ||
+      el.isContentEditable ||
+      el.getAttribute?.('contenteditable') === 'true';
+    if (!editable) continue;
+
+    if (typeof el.matches === 'function') {
+      for (const sel of COMMENT_EDITOR_SELECTORS) {
+        try {
+          if (el.matches(sel)) return el;
+        } catch {
+          // ignore
+        }
+      }
+    }
+    if (el.id === 'content-textarea') return el;
+
+    if (typeof el.closest === 'function') {
+      const matchedParent = el.closest(
+        '.engage-bar-container, .engage-bar, .input-box, .comments-container, .reply-input, .comment-input'
+      );
+      if (matchedParent && !isInOwnUiOrSharePopup(matchedParent)) {
+        return el;
+      }
+      const editableHost = el.closest('#content-textarea, [contenteditable="true"]');
+      if (
+        editableHost &&
+        !isInOwnUiOrSharePopup(editableHost) &&
+        editableHost.closest(
+          '.engage-bar-container, .engage-bar, .input-box, .comments-container, .reply-input, .comment-input'
+        )
+      ) {
+        return editableHost;
+      }
+    }
+  }
+  return null;
+}
+
+function isButtonEffectivelyDisabled(btn) {
+  if (!btn) return true;
+  if (btn.disabled) return true;
+  if (btn.getAttribute?.('aria-disabled') === 'true') return true;
+  if (btn.classList?.contains('disabled') || btn.classList?.contains('gray')) return true;
+  return false;
+}
+
+function editorHasCommentContent(el) {
+  if (!el) return false;
+  const tag = (el.tagName || '').toUpperCase();
+  if (tag === 'TEXTAREA' || tag === 'INPUT') {
+    return Boolean((el.value || '').trim());
+  }
+  if ((el.textContent || '').trim()) return true;
+  if (typeof el.querySelector === 'function' && el.querySelector('img')) return true;
+  return false;
+}
+function findCommentSendButton(targetEl, doc = document) {
+  const scopes = [];
+  if (targetEl && typeof targetEl.closest === 'function') {
+    const nearScope = targetEl.closest(
+      '.engage-bar-container, .engage-bar, .input-box, .reply-input, .comment-input, .comments-container'
+    );
+    if (nearScope) scopes.push(nearScope);
+  }
+  if (doc?.querySelector) {
+    const noteEngage = doc.querySelector('#noteContainer .engage-bar, #noteContainer .input-box');
+    if (noteEngage && !scopes.includes(noteEngage)) scopes.push(noteEngage);
+  }
+
+  for (const scope of scopes) {
+    for (const sel of COMMENT_SEND_BUTTON_SELECTORS) {
+      try {
+        const candidates = scope.querySelectorAll(sel);
+        for (const btn of candidates) {
+          if (isInOwnUiOrSharePopup(btn)) continue;
+          if (!isElementVisible(btn)) continue;
+          return btn;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    const buttons = scope.querySelectorAll('button');
+    for (const btn of buttons) {
+      if (isInOwnUiOrSharePopup(btn)) continue;
+      if (!isElementVisible(btn)) continue;
+      const text = (btn.textContent || '').trim();
+      if (text === '发送' || text === '发布') return btn;
+    }
+  }
+  return null;
+}
+function triggerCommentSend(config, targetEl, doc = document) {
+  if (!config.commentSendEnabled) return false;
+  if (!editorHasCommentContent(targetEl)) return false;
+  const btn = findCommentSendButton(targetEl, doc);
+  if (!btn || isButtonEffectivelyDisabled(btn)) return false;
+  btn.click();
+  if (config.shareShowToast) {
+    showShareToast('已触发评论发送 (Enter)', doc);
   }
   return true;
 }
@@ -1658,7 +1921,10 @@ async function runQuickShareSlot(slot, config, doc = document) {
     }
 
     if (config.shareShowToast) {
-      showShareToast(`已选中「${matched.name}」${config.shareSendEnabled ? '，按 Enter 即可发送' : ''}`, doc);
+      showShareToast(
+        `已选中「${matched.name}」${config.shareSendEnabled && config.shareSendBindCtrlEnter ? '，按 Ctrl+Enter 即可发送' : ''}`,
+        doc
+      );
     }
     return true;
   } finally {
@@ -1796,6 +2062,17 @@ function startShareContactProbe({
     },
   };
 }
+
+const NON_TEXT_INPUT_TYPES = new Set([
+  'range',
+  'checkbox',
+  'radio',
+  'button',
+  'submit',
+  'reset',
+  'color',
+  'file',
+]);
 function isEditableEventTarget(e, doc = document) {
   const pathTarget =
     typeof e.composedPath === 'function' ? e.composedPath()[0] : null;
@@ -1803,46 +2080,135 @@ function isEditableEventTarget(e, doc = document) {
   for (const el of candidates) {
     if (!el || !el.tagName) continue;
     const tag = el.tagName.toUpperCase();
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) {
+    if (tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) {
       return true;
+    }
+    if (tag === 'INPUT') {
+      const inputType = String(el.type || el.getAttribute?.('type') || '').toLowerCase();
+      if (!NON_TEXT_INPUT_TYPES.has(inputType)) {
+        return true;
+      }
     }
   }
   return false;
 }
+function isEnterKeyEvent(e) {
+  return e?.key === 'Enter' || e?.code === 'Enter' || e?.code === 'NumpadEnter';
+}
+function resolveAltLetterKey(e) {
+  if (!e?.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return '';
+  const key = typeof e.key === 'string' ? e.key.toLowerCase() : '';
+  if (key === 'r' || key === 'p' || key === 'w' || key === 'm') return key;
+  const code = typeof e.code === 'string' ? e.code : '';
+  if (code === 'KeyR') return 'r';
+  if (code === 'KeyP') return 'p';
+  if (code === 'KeyW') return 'w';
+  if (code === 'KeyM') return 'm';
+  return '';
+}
+function resolveAltDigitKey(e) {
+  if (!e?.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return '';
+  if (e.key >= '1' && e.key <= '4') return e.key;
+  const match = /^Digit([1-4])$/.exec(e.code || '');
+  return match ? match[1] : '';
+}
+const SHORTCUT_CHECK_ITEMS = [
+  { id: 'Alt+R', label: 'Alt + R', desc: '排版总开关' },
+  { id: 'Alt+P', label: 'Alt + P', desc: '纯享文字模式' },
+  { id: 'Alt+W', label: 'Alt + W', desc: '只看作者评论' },
+  { id: 'Alt+M', label: 'Alt + M', desc: '视频声音开关' },
+  { id: 'Alt+1', label: 'Alt + 1', desc: '快捷分享槽位 1' },
+  { id: 'Alt+2', label: 'Alt + 2', desc: '快捷分享槽位 2' },
+  { id: 'Alt+3', label: 'Alt + 3', desc: '快捷分享槽位 3' },
+  { id: 'Alt+4', label: 'Alt + 4', desc: '快捷分享槽位 4' },
+  { id: 'Ctrl+Enter', label: 'Ctrl + Enter', desc: '分享好友发送' },
+  { id: 'Enter', label: 'Enter', desc: '评论区确认发送' },
+];
+function matchPluginShortcut(e) {
+  const altLetter = resolveAltLetterKey(e);
+  if (altLetter) {
+    return `Alt+${altLetter.toUpperCase()}`;
+  }
+  const altDigit = resolveAltDigitKey(e);
+  if (altDigit) {
+    return `Alt+${altDigit}`;
+  }
+  if (isEnterKeyEvent(e)) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+      return 'Ctrl+Enter';
+    }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      return 'Enter';
+    }
+  }
+  return '';
+}
+function detectInternalShortcutConflicts(config) {
+  const conflicts = [];
+  const seenHotkeys = new Set();
+  const reserved = new Set(['Alt+R', 'Alt+P', 'Alt+W', 'Alt+M']);
+  (config?.shareQuickSlots || []).forEach((slot) => {
+    if (!slot?.enabled || !slot?.hotkey) return;
+    if (reserved.has(slot.hotkey)) {
+      conflicts.push(`分享槽位快捷键 ${slot.hotkey} 与排版核心快捷键冲突。`);
+    }
+    if (seenHotkeys.has(slot.hotkey)) {
+      conflicts.push(`存在重复启用的分享快捷键：${slot.hotkey}。`);
+    }
+    seenHotkeys.add(slot.hotkey);
+  });
+  return conflicts;
+}
 function handleShareKeydown(e, getConfig, doc = document) {
-  if (e.isComposing) return;
+  if (e.isComposing || e.repeat) return;
   const config = getConfig();
   const isInput = isEditableEventTarget(e, doc);
 
-  // 1. Enter / Shift+Enter to trigger "发送" in .share-popup-container
-  if (config.shareSendEnabled) {
-    const popup = doc.querySelector('.share-popup-container');
-    if (popup && isElementVisible(popup)) {
-      const isEnter = e.key === 'Enter';
-      const isShiftEnter = isEnter && e.shiftKey;
-      const isPlainEnter = isEnter && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
-
-      if (!(isInput && isPlainEnter)) {
-        const shouldSend =
-          (isPlainEnter && config.shareSendBindEnter) ||
-          (isShiftEnter && config.shareSendBindShiftEnter);
-        if (shouldSend) {
-          e.preventDefault();
-          e.stopPropagation();
-          triggerShareSend(config, doc);
-          return;
-        }
-      }
+  // 1. Ctrl+Enter to trigger "发送" in .share-popup-container (only Ctrl+Enter supported)
+  const popup = doc.querySelector('.share-popup-container');
+  const sharePopupVisible = Boolean(popup && isElementVisible(popup));
+  if (sharePopupVisible) {
+    const isEnter = isEnterKeyEvent(e);
+    const isCtrlEnter = isEnter && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+    if (config.shareSendEnabled && config.shareSendBindCtrlEnter && isCtrlEnter) {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerShareSend(config, doc);
+      return;
+    }
+    // Never hijack plain Enter for comments while the share popup is open
+    if (isEnter && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      return;
     }
   }
 
-  // 2. Alt + 1..4 Quick-Share to Contact
+  // 2. Plain Enter in Xiaohongshu comment box triggers comment "发送" (Shift+Enter stays newline)
+  if (
+    config.commentSendEnabled &&
+    isEnterKeyEvent(e) &&
+    !e.shiftKey &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.metaKey
+  ) {
+    const commentEditor = getCommentEditorTarget(e, doc);
+    if (commentEditor) {
+      const sent = triggerCommentSend(config, commentEditor, doc);
+      if (sent) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      return;
+    }
+  }
+
+  // 3. Alt + 1..4 Quick-Share to Contact
   if (!config.shareQuickEnabled) return;
-  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   if (isInput) return;
 
-  if (e.key >= '1' && e.key <= '4') {
-    const hotkey = `Alt+${e.key}`;
+  const digit = resolveAltDigitKey(e);
+  if (digit) {
+    const hotkey = `Alt+${digit}`;
     const slot = (config.shareQuickSlots || []).find((s) => s.enabled && s.hotkey === hotkey);
     if (slot) {
       e.preventDefault();
@@ -1880,6 +2246,12 @@ function findXgPlayerControl(doc = document) {
     icon,
     isMuted: player.classList.contains('xgplayer-volume-muted'),
   };
+}
+function getActiveMediaAnchor(doc = document) {
+  const xg = findXgPlayerControl(doc);
+  if (xg?.player) return xg.player;
+  const videos = findActiveVideos(doc);
+  return videos[0] || null;
 }
 function applyVideoSoundMode(mode, doc = document) {
   if (!mode || mode === 'native') return 0;
@@ -2132,6 +2504,7 @@ async function clearLocalFontRecord() {
  * Shadow-DOM floating trigger button (FAB) & draggable typography control panel.
  * Shared identically between Tampermonkey userscript and Chrome/Edge MV3 extension.
  */
+
 
 
 
@@ -2811,6 +3184,81 @@ input[type="search"]:focus {
   color: #ff2442;
   background: #fff5f6;
 }
+
+.saved-io-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.io-mini-btn {
+  border: 1px solid #dcdfe6;
+  background: #fff;
+  color: #555;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.io-mini-btn:hover {
+  border-color: #ff2442;
+  color: #ff2442;
+  background: #fff5f6;
+}
+
+.shortcut-check-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.shortcut-check-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px 7px;
+  border: 1px solid #e6e8ed;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 11px;
+}
+
+.shortcut-check-item.is-ok {
+  border-color: rgba(22, 163, 74, 0.4);
+  background: #f0fdf4;
+}
+
+.shortcut-check-item.is-warn {
+  border-color: rgba(217, 119, 6, 0.45);
+  background: #fffbeb;
+}
+
+.shortcut-check-item.is-blocked {
+  border-color: rgba(214, 28, 54, 0.45);
+  background: #fff1f2;
+}
+
+.shortcut-state-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #888;
+  white-space: nowrap;
+}
+
+.shortcut-check-item.is-ok .shortcut-state-badge {
+  color: #15803d;
+}
+
+.shortcut-check-item.is-warn .shortcut-state-badge {
+  color: #b45309;
+}
+
+.shortcut-check-item.is-blocked .shortcut-state-badge {
+  color: #be123c;
+}
 `;
 function createFloatingUI({
   getConfig,
@@ -2821,6 +3269,8 @@ function createFloatingUI({
   onCancelShareProbe,
   onScanShareContacts,
   onToggleVideoSound,
+  onStartShortcutProbe,
+  onStopShortcutProbe,
   onUserAction,
   onRestartTour,
 }) {
@@ -2871,8 +3321,15 @@ function createFloatingUI({
       <div class="saved-bar">
         <div class="saved-bar-head">
           <span>我的保存方案（最多 ${MAX_SAVED_PROFILES} 个）</span>
-          <span data-role="saved-feedback" style="color:#ff2442;font-weight:600;"></span>
+          <div class="saved-io-actions">
+            <button class="io-mini-btn" type="button" data-action="export-config" title="导出当前排版参数与已保存方案为 JSON">导出</button>
+            <label class="io-mini-btn" style="display:inline-flex;align-items:center;cursor:pointer;" title="从 JSON 文件导入排版参数与方案">
+              导入
+              <input type="file" accept=".json,application/json" data-action="import-config" style="display:none;" />
+            </label>
+          </div>
         </div>
+        <div class="status-msg hidden" data-role="saved-feedback" style="color:#ff2442;font-weight:600;"></div>
         <div class="saved-slots" data-role="saved-slots"></div>
         <div class="rename-row hidden" data-role="rename-row">
           <input type="text" maxlength="20" placeholder="输入方案名称..." data-role="rename-input" />
@@ -2994,6 +3451,17 @@ function createFloatingUI({
             </div>
             <label class="switch">
               <input type="checkbox" data-bind="onlyAuthorComments" />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-label">
+              <span class="toggle-title">评论区 Enter 键确认发送</span>
+              <span class="toggle-desc">默认开启；Shift+Enter 保留换行，输入法选词时不误发</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-bind="commentSendEnabled" />
               <span class="slider-toggle"></span>
             </label>
           </div>
@@ -3152,7 +3620,7 @@ function createFloatingUI({
           <div class="toggle-row">
             <div class="toggle-label">
               <span class="toggle-title">选中好友后自动点击「发送」</span>
-              <span class="toggle-desc">关闭时停在确认弹窗，按 Enter 键即可确认发送</span>
+              <span class="toggle-desc">关闭时停在确认弹窗，按 Ctrl + Enter 即可确认发送</span>
             </div>
             <label class="switch">
               <input type="checkbox" data-bind="shareAutoConfirmSend" />
@@ -3178,7 +3646,7 @@ function createFloatingUI({
             <div class="toggle-row">
               <div class="toggle-label">
                 <span class="toggle-title">启用发送快捷键</span>
-                <span class="toggle-desc">弹出分享确认框时可用键盘直接发送</span>
+                <span class="toggle-desc">弹出好友分享确认框时可用 Ctrl + Enter 直接发送</span>
               </div>
               <label class="switch">
                 <input type="checkbox" data-bind="shareSendEnabled" />
@@ -3187,19 +3655,11 @@ function createFloatingUI({
             </div>
             <div class="toggle-row">
               <div class="toggle-label">
-                <span class="toggle-title">Enter 键发送</span>
+                <span class="toggle-title">Ctrl + Enter 键发送</span>
+                <span class="toggle-desc">仅作用于好友分享确认框，与评论区 Enter 发送互不冲突</span>
               </div>
               <label class="switch">
-                <input type="checkbox" data-bind="shareSendBindEnter" />
-                <span class="slider-toggle"></span>
-              </label>
-            </div>
-            <div class="toggle-row">
-              <div class="toggle-label">
-                <span class="toggle-title">Shift + Enter 发送</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" data-bind="shareSendBindShiftEnter" />
+                <input type="checkbox" data-bind="shareSendBindCtrlEnter" />
                 <span class="slider-toggle"></span>
               </label>
             </div>
@@ -3260,15 +3720,26 @@ function createFloatingUI({
               • <strong>Alt + P</strong>：一键开启 / 关闭「纯享文字模式」<br />
               • <strong>Alt + W</strong>：一键开启 / 关闭「只看作者评论」(Writer)<br />
               • <strong>Alt + M</strong>：一键打开 / 关闭视频声音 (Mute)<br />
-              • <strong>Alt + 1~4</strong>：一键分享给对应绑定好友
+              • <strong>Alt + 1~4</strong>：一键分享给对应绑定好友<br />
+              • <strong>Ctrl + Enter</strong>：分享确认框发送给好友<br />
+              • <strong>Enter</strong>：评论区确认发送（Shift+Enter 换行）
             </div>
+          </div>
+
+          <div class="section-box">
+            <div class="inline-group" style="justify-content:space-between;">
+              <span class="section-title">快捷键占用检测</span>
+              <button class="btn" type="button" data-action="toggle-shortcut-probe">开始检测</button>
+            </div>
+            <div class="status-msg" data-role="shortcut-probe-status">浏览器无法静默枚举系统热键（如 NVIDIA / 截图工具）。点击「开始检测」后逐个按下快捷键，检测期间会临时拦截动作不误触发。</div>
+            <div class="shortcut-check-grid" data-role="shortcut-check-grid"></div>
           </div>
         </div>
       </div>
 
       <div class="footer">
         <span>设置自动保存 · 切换笔记即生效</span>
-        <span>Alt+R / P / W</span>
+        <span>Alt+R / P / W / M</span>
       </div>
     </div>
   `;
@@ -3299,22 +3770,80 @@ function createFloatingUI({
   const probeShareBtn = shadow.querySelector('[data-action="probe-share-contacts"]');
   const saveShareSlotsBtn = shadow.querySelector('[data-action="save-share-slots"]');
   const contactChipsEl = shadow.querySelector('[data-role="contact-chips"]');
+  const toggleShortcutProbeBtn = shadow.querySelector('[data-action="toggle-shortcut-probe"]');
+  const shortcutProbeStatusEl = shadow.querySelector('[data-role="shortcut-probe-status"]');
+  const shortcutCheckGridEl = shadow.querySelector('[data-role="shortcut-check-grid"]');
 
   let scannedFonts = [];
   let scannedShareContacts = [];
   let activeShareSlotIdx = 0;
   let shareProbeActive = false;
+  let shortcutProbeActive = false;
+  let shortcutProbeResults = {};
   let renamingSlotIdx = -1;
   let savedFeedbackTimer = null;
   let isOpen = false;
   let suppressPanelClick = false;
 
-  function flashSavedFeedback(msg) {
+  function flashSavedFeedback(msg, durationMs = 2600) {
     savedFeedbackEl.textContent = msg;
+    savedFeedbackEl.classList.toggle('hidden', !msg);
     if (savedFeedbackTimer) clearTimeout(savedFeedbackTimer);
+    if (!msg) return;
     savedFeedbackTimer = setTimeout(() => {
       savedFeedbackEl.textContent = '';
-    }, 1800);
+      savedFeedbackEl.classList.add('hidden');
+    }, durationMs);
+  }
+
+  function renderShortcutCheckGrid() {
+    if (!shortcutCheckGridEl) return;
+    shortcutCheckGridEl.innerHTML = '';
+    SHORTCUT_CHECK_ITEMS.forEach((item) => {
+      const res = shortcutProbeResults[item.id];
+      const cell = document.createElement('div');
+      let cls = 'shortcut-check-item';
+      let badgeText = '待测';
+      if (res?.status === 'ok') {
+        cls += ' is-ok';
+        badgeText = `✅ ${res.label}`;
+      } else if (res?.status === 'warn') {
+        cls += ' is-warn';
+        badgeText = `⚠ ${res.label}`;
+      } else if (res?.status === 'blocked') {
+        cls += ' is-blocked';
+        badgeText = `⛔ ${res.label}`;
+      }
+      cell.className = cls;
+      cell.title = item.desc;
+      cell.innerHTML = `<span class="hotkey-pill" style="padding:1px 4px;font-size:10.5px;">${item.label}</span><span class="shortcut-state-badge">${badgeText}</span>`;
+      shortcutCheckGridEl.appendChild(cell);
+    });
+  }
+
+  function setShortcutProbeState(state) {
+    shortcutProbeActive = Boolean(state?.active);
+    if (state?.results && typeof state.results === 'object') {
+      shortcutProbeResults = state.results;
+    }
+    if (toggleShortcutProbeBtn) {
+      toggleShortcutProbeBtn.textContent = shortcutProbeActive
+        ? `停止检测 (${state.remainingSec ?? 0}s)`
+        : '开始检测';
+      toggleShortcutProbeBtn.classList.toggle('btn-primary', shortcutProbeActive);
+    }
+    if (shortcutProbeStatusEl) {
+      const internalConflicts = detectInternalShortcutConflicts(getConfig());
+      const prefix = internalConflicts.length > 0 ? `内部冲突：${internalConflicts.join(' ')} ` : '';
+      if (state?.lastEventText) {
+        shortcutProbeStatusEl.textContent = `${prefix}${state.lastEventText}`;
+      } else if (prefix) {
+        shortcutProbeStatusEl.textContent = prefix;
+      }
+      shortcutProbeStatusEl.classList.toggle('is-probing', shortcutProbeActive);
+      shortcutProbeStatusEl.classList.toggle('is-error', internalConflicts.length > 0 && !shortcutProbeActive);
+    }
+    renderShortcutCheckGrid();
   }
 
   function renderSavedProfiles() {
@@ -3751,6 +4280,7 @@ function createFloatingUI({
     renderSavedProfiles();
     renderShareSlots();
     renderShareContactChips();
+    renderShortcutCheckGrid();
   }
 
   function setOpen(nextOpen) {
@@ -3813,6 +4343,62 @@ function createFloatingUI({
   shadow.querySelector('[data-action="reset"]').addEventListener('click', () => {
     resetConfig();
     syncUI();
+  });
+
+  shadow.querySelector('[data-action="export-config"]').addEventListener('click', () => {
+    const payload = buildConfigExportPayload(getConfig());
+    const json = JSON.stringify(payload, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `xhs-typography-config-${dateTag}.json`;
+    (document.body || document.documentElement).appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    flashSavedFeedback('已导出排版配置 JSON');
+  });
+
+  shadow.querySelector('[data-action="import-config"]').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = parseConfigImportPayload(text, getConfig());
+      if (!res.ok) {
+        flashSavedFeedback(`导入失败：${res.error}`, 5000);
+        return;
+      }
+      updateConfig({ ...res.patch, enabled: true });
+      syncUI();
+      if (res.missingLocalFonts.length > 0) {
+        flashSavedFeedback(
+          `已导入（提示：未检测到本地字体 ${res.missingLocalFonts.join('、')}，将回退默认）`,
+          6000
+        );
+      } else {
+        flashSavedFeedback(
+          res.hasSavedProfiles
+            ? `已导入配置及 ${res.profileCount} 个方案`
+            : '已导入当前排版配置',
+          3600
+        );
+      }
+    } catch (err) {
+      flashSavedFeedback(`导入失败：${err?.message || '读取文件出错'}`, 5000);
+    }
+  });
+
+  toggleShortcutProbeBtn?.addEventListener('click', () => {
+    if (shortcutProbeActive) {
+      onStopShortcutProbe?.();
+    } else {
+      toggleShortcutProbeBtn.blur();
+      onStartShortcutProbe?.();
+    }
   });
 
   shadow.querySelector('[data-action="confirm-rename"]').addEventListener('click', () => {
@@ -4067,6 +4653,7 @@ function createFloatingUI({
     syncUI,
     syncVideoButton,
     setShareProbeState,
+    setShortcutProbeState,
     openPanel(tabName) {
       if (tabName) {
         updateConfig({ activeTab: tabName });
@@ -4539,6 +5126,59 @@ async function startTypographyRuntime(adapter) {
   let saveTimer = null;
   let activeShareProbe = null;
   let shareProbeState = { active: false, remainingSec: 0, status: 'idle', message: '' };
+  let lastAppliedVideoMode = config.videoSoundMode;
+  let lastAppliedMediaAnchor = null;
+  let shortcutProbeTimer = null;
+  let shortcutProbeTickTimer = null;
+  let shortcutProbeState = {
+    active: false,
+    remainingSec: 0,
+    results: {},
+    lastEventText: '',
+  };
+
+  function notifyShortcutProbeState(nextState) {
+    shortcutProbeState = { ...shortcutProbeState, ...nextState };
+    ui?.setShortcutProbeState?.(shortcutProbeState);
+  }
+
+  function stopShortcutProbe({ silent = false } = {}) {
+    if (shortcutProbeTimer) {
+      clearTimeout(shortcutProbeTimer);
+      shortcutProbeTimer = null;
+    }
+    if (shortcutProbeTickTimer) {
+      clearInterval(shortcutProbeTickTimer);
+      shortcutProbeTickTimer = null;
+    }
+    if (!shortcutProbeState.active && silent) return;
+    notifyShortcutProbeState({ active: false, remainingSec: 0 });
+  }
+
+  function startShortcutProbe({ timeoutMs = 60000 } = {}) {
+    stopShortcutProbe({ silent: true });
+    const startedAt = Date.now();
+    notifyShortcutProbeState({
+      active: true,
+      remainingSec: Math.ceil(timeoutMs / 1000),
+      results: {},
+      lastEventText: '检测已开启：请逐个按下快捷键（插件会临时拦截，不会误发消息或静音）。',
+    });
+
+    shortcutProbeTickTimer = setInterval(() => {
+      const rem = Math.max(0, Math.ceil((timeoutMs - (Date.now() - startedAt)) / 1000));
+      notifyShortcutProbeState({ remainingSec: rem });
+    }, 500);
+
+    shortcutProbeTimer = setTimeout(() => {
+      stopShortcutProbe({ silent: true });
+      notifyShortcutProbeState({
+        active: false,
+        remainingSec: 0,
+        lastEventText: '检测已自动结束：未点亮的组合键若刚才已按下，多半被系统或外部软件全局占用。',
+      });
+    }, timeoutMs);
+  }
 
   function notifyShareProbeState(nextState) {
     shareProbeState = { ...shareProbeState, ...nextState };
@@ -4633,7 +5273,23 @@ async function startTypographyRuntime(adapter) {
     return styleEl;
   }
 
-  function applyStylesAndDom() {
+  function syncVideoModeIfNeeded({ force = false } = {}) {
+    const anchor = getActiveMediaAnchor(document);
+    if (!anchor) return;
+    if (config.videoSoundMode === 'native') {
+      lastAppliedVideoMode = 'native';
+      lastAppliedMediaAnchor = anchor;
+      return;
+    }
+    if (!force && anchor === lastAppliedMediaAnchor && config.videoSoundMode === lastAppliedVideoMode) {
+      return;
+    }
+    lastAppliedVideoMode = config.videoSoundMode;
+    lastAppliedMediaAnchor = anchor;
+    applyVideoSoundMode(config.videoSoundMode, document);
+  }
+
+  function applyStylesAndDom({ skipVideoApply = false } = {}) {
     const styleEl = ensureStyleTag();
     styleEl.textContent = buildNoteCss(config, {
       localFontDataUrl: localFontRecord?.dataUrl || '',
@@ -4641,7 +5297,9 @@ async function startTypographyRuntime(adapter) {
     });
     syncFormattedDescriptions(config, document);
     syncCommentAuthorFilter(config, document);
-    applyVideoSoundMode(config.videoSoundMode, document);
+    if (!skipVideoApply) {
+      syncVideoModeIfNeeded({ force: true });
+    }
   }
 
   function scheduleSync() {
@@ -4651,9 +5309,10 @@ async function startTypographyRuntime(adapter) {
       rafPending = false;
       syncFormattedDescriptions(config, document);
       syncCommentAuthorFilter(config, document);
-      applyVideoSoundMode(config.videoSoundMode, document);
+      // Only re-apply video sound policy when a new video/player mounts (avoids Alt+M xgplayer toggle stutter)
+      syncVideoModeIfNeeded({ force: false });
       if (!document.getElementById(STYLE_TAG_ID)) {
-        applyStylesAndDom();
+        applyStylesAndDom({ skipVideoApply: true });
       }
       if (ui && !ui.host.isConnected && document.body) {
         document.body.appendChild(ui.host);
@@ -4669,23 +5328,29 @@ async function startTypographyRuntime(adapter) {
     }, 80);
   }
 
-  function updateConfig(patch, { persist = true } = {}) {
+  function updateConfig(patch, { persist = true, skipVideoApply = false } = {}) {
+    const prevVideoMode = config.videoSoundMode;
     config = sanitizeConfig({ ...config, ...patch });
-    applyStylesAndDom();
+    const shouldSkipVideo = skipVideoApply || config.videoSoundMode === prevVideoMode;
+    applyStylesAndDom({ skipVideoApply: shouldSkipVideo });
     if (ui) ui.syncUI();
     if (persist) persistConfig();
   }
 
   function resetConfig() {
     config = sanitizeConfig({ ...DEFAULT_CONFIG });
-    applyStylesAndDom();
+    lastAppliedVideoMode = config.videoSoundMode;
+    lastAppliedMediaAnchor = getActiveMediaAnchor(document);
+    applyStylesAndDom({ skipVideoApply: true });
     if (ui) ui.syncUI();
     adapter.saveConfig(config);
   }
 
   function handleToggleVideoSound() {
     const res = toggleVideoSound(config, document);
-    updateConfig({ videoSoundMode: res.nextMode });
+    lastAppliedVideoMode = res.nextMode;
+    lastAppliedMediaAnchor = getActiveMediaAnchor(document);
+    updateConfig({ videoSoundMode: res.nextMode }, { skipVideoApply: true });
     tour?.notifyAction('video-sound-toggled');
     const msg = res.muted
       ? '已静音视频声音 (Alt+M)'
@@ -4707,6 +5372,8 @@ async function startTypographyRuntime(adapter) {
       onCancelShareProbe: () => cancelShareProbe(),
       onScanShareContacts: () => collectShareContactNames(document),
       onToggleVideoSound: handleToggleVideoSound,
+      onStartShortcutProbe: () => startShortcutProbe(),
+      onStopShortcutProbe: () => stopShortcutProbe(),
       onUserAction: (action) => tour?.notifyAction(action),
       onRestartTour: () => tour?.startTour(),
     });
@@ -4731,12 +5398,21 @@ async function startTypographyRuntime(adapter) {
   // Observe SPA route changes & note modal opening/switching
   const observer = new MutationObserver((mutations) => {
     for (const m of mutations) {
+      const target = m.target;
       if (
-        m.target &&
-        m.target.closest &&
-        m.target.closest('.xhs-typo-formatted, .xhs-typo-title-formatted, .xhs-typo-author-banner')
+        target &&
+        target.closest &&
+        target.closest(
+          '.xhs-typo-formatted, .xhs-typo-title-formatted, .xhs-typo-author-banner, #xhs-typo-share-toast, #xhs-typo-helper-host'
+        )
       ) {
         return;
+      }
+      if (m.addedNodes?.length === 1 && m.addedNodes[0]?.id === 'xhs-typo-share-toast') {
+        continue;
+      }
+      if (m.removedNodes?.length === 1 && m.removedNodes[0]?.id === 'xhs-typo-share-toast') {
+        continue;
       }
     }
     scheduleSync();
@@ -4745,33 +5421,86 @@ async function startTypographyRuntime(adapter) {
   const observeRoot = document.body || document.documentElement;
   observer.observe(observeRoot, { childList: true, subtree: true });
 
-  // Keyboard shortcuts: share/send shortcuts (capture phase) + Alt+R / Alt+P / Alt+W
+  // Keyboard shortcuts: live probe mode + share/comment send + Alt+1..4 / Alt+R / P / W / M
   window.addEventListener(
     'keydown',
     (e) => {
+      if (shortcutProbeState.active) {
+        if (e.key === 'Control' || e.key === 'Alt' || e.key === 'Shift' || e.key === 'Meta') {
+          return;
+        }
+        const matchedId = matchPluginShortcut(e);
+        if (matchedId) {
+          const alreadyPrevented = Boolean(e.defaultPrevented);
+          const isIme = Boolean(e.isComposing);
+          const editable = isEditableEventTarget(e, document);
+          const isEnterCombo = matchedId === 'Enter' || matchedId === 'Ctrl+Enter';
+          let status = 'ok';
+          let label = '已收到';
+          if (alreadyPrevented) {
+            status = 'blocked';
+            label = '页内已拦截';
+          } else if (isIme) {
+            status = 'warn';
+            label = '输入法占用';
+          } else if (editable && !isEnterCombo) {
+            status = 'warn';
+            label = '焦点在输入框';
+          }
+          const nextResults = {
+            ...shortcutProbeState.results,
+            [matchedId]: {
+              status,
+              label,
+              code: e.code || '',
+              key: e.key || '',
+            },
+          };
+          notifyShortcutProbeState({
+            results: nextResults,
+            lastEventText: `捕获到 ${matchedId}（key=${e.key}, code=${e.code || '无'}）→ ${label}`,
+          });
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation?.();
+        } else {
+          notifyShortcutProbeState({
+            lastEventText: `收到其他按键：key=${e.key}, code=${e.code || '无'}${e.altKey ? ' [Alt]' : ''}${e.ctrlKey ? ' [Ctrl]' : ''}`,
+          });
+        }
+        return;
+      }
+
+      if (e.repeat) return;
       handleShareKeydown(e, () => config, document);
       if (e.defaultPrevented) return;
-      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (isEditableEventTarget(e, document)) return;
 
-      if (e.key === 'r' || e.key === 'R') {
+      const altLetter = resolveAltLetterKey(e);
+      if (!altLetter) return;
+
+      if (altLetter === 'r') {
         e.preventDefault();
         const nextEnabled = !config.enabled;
         updateConfig({ enabled: nextEnabled });
         showShareToast(nextEnabled ? '已开启阅读排版优化' : '已暂停排版优化（原版样式）', document);
-      } else if (e.key === 'p' || e.key === 'P') {
+      } else if (altLetter === 'p') {
         e.preventDefault();
         const nextPure = !config.pureTextMode;
         updateConfig({ pureTextMode: nextPure, enabled: true });
         tour?.notifyAction('pure-text-toggled');
-        showShareToast(nextPure ? '已开启「纯享文字模式」' : '已关闭「纯享文字模式」', document);
-      } else if (e.key === 'w' || e.key === 'W') {
+        if (nextPure && config.lockPanelWidth) {
+          showShareToast('已开启「纯享文字模式」（关闭「不改变栏宽」后可隐藏左图并居中展宽）', document);
+        } else {
+          showShareToast(nextPure ? '已开启「纯享文字模式」' : '已关闭「纯享文字模式」', document);
+        }
+      } else if (altLetter === 'w') {
         e.preventDefault();
         const nextAuthor = !config.onlyAuthorComments;
         updateConfig({ onlyAuthorComments: nextAuthor, enabled: true });
         tour?.notifyAction('author-filter-toggled');
         showShareToast(nextAuthor ? '已开启「只看作者评论与回复」(Alt+W)' : '已关闭「只看作者」，显示全部评论', document);
-      } else if (e.key === 'm' || e.key === 'M') {
+      } else if (altLetter === 'm') {
         e.preventDefault();
         handleToggleVideoSound();
       }

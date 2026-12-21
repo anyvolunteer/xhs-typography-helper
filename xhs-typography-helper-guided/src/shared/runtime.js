@@ -12,11 +12,13 @@ import {
   collectShareContactNames,
   handleShareKeydown,
   isEditableEventTarget,
+  matchPluginShortcut,
+  resolveAltLetterKey,
   showShareToast,
   startShareContactProbe,
 } from './shareShortcuts.js';
 import { syncFormattedDescriptions } from './smartBreak.js';
-import { applyVideoSoundMode, toggleVideoSound } from './videoAudio.js';
+import { applyVideoSoundMode, getActiveMediaAnchor, toggleVideoSound } from './videoAudio.js';
 
 const STYLE_TAG_ID = 'xhs-typo-helper-style';
 
@@ -29,6 +31,59 @@ export async function startTypographyRuntime(adapter) {
   let saveTimer = null;
   let activeShareProbe = null;
   let shareProbeState = { active: false, remainingSec: 0, status: 'idle', message: '' };
+  let lastAppliedVideoMode = config.videoSoundMode;
+  let lastAppliedMediaAnchor = null;
+  let shortcutProbeTimer = null;
+  let shortcutProbeTickTimer = null;
+  let shortcutProbeState = {
+    active: false,
+    remainingSec: 0,
+    results: {},
+    lastEventText: '',
+  };
+
+  function notifyShortcutProbeState(nextState) {
+    shortcutProbeState = { ...shortcutProbeState, ...nextState };
+    ui?.setShortcutProbeState?.(shortcutProbeState);
+  }
+
+  function stopShortcutProbe({ silent = false } = {}) {
+    if (shortcutProbeTimer) {
+      clearTimeout(shortcutProbeTimer);
+      shortcutProbeTimer = null;
+    }
+    if (shortcutProbeTickTimer) {
+      clearInterval(shortcutProbeTickTimer);
+      shortcutProbeTickTimer = null;
+    }
+    if (!shortcutProbeState.active && silent) return;
+    notifyShortcutProbeState({ active: false, remainingSec: 0 });
+  }
+
+  function startShortcutProbe({ timeoutMs = 60000 } = {}) {
+    stopShortcutProbe({ silent: true });
+    const startedAt = Date.now();
+    notifyShortcutProbeState({
+      active: true,
+      remainingSec: Math.ceil(timeoutMs / 1000),
+      results: {},
+      lastEventText: '检测已开启：请逐个按下快捷键（插件会临时拦截，不会误发消息或静音）。',
+    });
+
+    shortcutProbeTickTimer = setInterval(() => {
+      const rem = Math.max(0, Math.ceil((timeoutMs - (Date.now() - startedAt)) / 1000));
+      notifyShortcutProbeState({ remainingSec: rem });
+    }, 500);
+
+    shortcutProbeTimer = setTimeout(() => {
+      stopShortcutProbe({ silent: true });
+      notifyShortcutProbeState({
+        active: false,
+        remainingSec: 0,
+        lastEventText: '检测已自动结束：未点亮的组合键若刚才已按下，多半被系统或外部软件全局占用。',
+      });
+    }, timeoutMs);
+  }
 
   function notifyShareProbeState(nextState) {
     shareProbeState = { ...shareProbeState, ...nextState };
@@ -123,7 +178,23 @@ export async function startTypographyRuntime(adapter) {
     return styleEl;
   }
 
-  function applyStylesAndDom() {
+  function syncVideoModeIfNeeded({ force = false } = {}) {
+    const anchor = getActiveMediaAnchor(document);
+    if (!anchor) return;
+    if (config.videoSoundMode === 'native') {
+      lastAppliedVideoMode = 'native';
+      lastAppliedMediaAnchor = anchor;
+      return;
+    }
+    if (!force && anchor === lastAppliedMediaAnchor && config.videoSoundMode === lastAppliedVideoMode) {
+      return;
+    }
+    lastAppliedVideoMode = config.videoSoundMode;
+    lastAppliedMediaAnchor = anchor;
+    applyVideoSoundMode(config.videoSoundMode, document);
+  }
+
+  function applyStylesAndDom({ skipVideoApply = false } = {}) {
     const styleEl = ensureStyleTag();
     styleEl.textContent = buildNoteCss(config, {
       localFontDataUrl: localFontRecord?.dataUrl || '',
@@ -131,7 +202,9 @@ export async function startTypographyRuntime(adapter) {
     });
     syncFormattedDescriptions(config, document);
     syncCommentAuthorFilter(config, document);
-    applyVideoSoundMode(config.videoSoundMode, document);
+    if (!skipVideoApply) {
+      syncVideoModeIfNeeded({ force: true });
+    }
   }
 
   function scheduleSync() {
@@ -141,9 +214,10 @@ export async function startTypographyRuntime(adapter) {
       rafPending = false;
       syncFormattedDescriptions(config, document);
       syncCommentAuthorFilter(config, document);
-      applyVideoSoundMode(config.videoSoundMode, document);
+      // Only re-apply video sound policy when a new video/player mounts (avoids Alt+M xgplayer toggle stutter)
+      syncVideoModeIfNeeded({ force: false });
       if (!document.getElementById(STYLE_TAG_ID)) {
-        applyStylesAndDom();
+        applyStylesAndDom({ skipVideoApply: true });
       }
       if (ui && !ui.host.isConnected && document.body) {
         document.body.appendChild(ui.host);
@@ -159,23 +233,29 @@ export async function startTypographyRuntime(adapter) {
     }, 80);
   }
 
-  function updateConfig(patch, { persist = true } = {}) {
+  function updateConfig(patch, { persist = true, skipVideoApply = false } = {}) {
+    const prevVideoMode = config.videoSoundMode;
     config = sanitizeConfig({ ...config, ...patch });
-    applyStylesAndDom();
+    const shouldSkipVideo = skipVideoApply || config.videoSoundMode === prevVideoMode;
+    applyStylesAndDom({ skipVideoApply: shouldSkipVideo });
     if (ui) ui.syncUI();
     if (persist) persistConfig();
   }
 
   function resetConfig() {
     config = sanitizeConfig({ ...DEFAULT_CONFIG });
-    applyStylesAndDom();
+    lastAppliedVideoMode = config.videoSoundMode;
+    lastAppliedMediaAnchor = getActiveMediaAnchor(document);
+    applyStylesAndDom({ skipVideoApply: true });
     if (ui) ui.syncUI();
     adapter.saveConfig(config);
   }
 
   function handleToggleVideoSound() {
     const res = toggleVideoSound(config, document);
-    updateConfig({ videoSoundMode: res.nextMode });
+    lastAppliedVideoMode = res.nextMode;
+    lastAppliedMediaAnchor = getActiveMediaAnchor(document);
+    updateConfig({ videoSoundMode: res.nextMode }, { skipVideoApply: true });
     tour?.notifyAction('video-sound-toggled');
     const msg = res.muted
       ? '已静音视频声音 (Alt+M)'
@@ -197,6 +277,8 @@ export async function startTypographyRuntime(adapter) {
       onCancelShareProbe: () => cancelShareProbe(),
       onScanShareContacts: () => collectShareContactNames(document),
       onToggleVideoSound: handleToggleVideoSound,
+      onStartShortcutProbe: () => startShortcutProbe(),
+      onStopShortcutProbe: () => stopShortcutProbe(),
       onUserAction: (action) => tour?.notifyAction(action),
       onRestartTour: () => tour?.startTour(),
     });
@@ -221,12 +303,21 @@ export async function startTypographyRuntime(adapter) {
   // Observe SPA route changes & note modal opening/switching
   const observer = new MutationObserver((mutations) => {
     for (const m of mutations) {
+      const target = m.target;
       if (
-        m.target &&
-        m.target.closest &&
-        m.target.closest('.xhs-typo-formatted, .xhs-typo-title-formatted, .xhs-typo-author-banner')
+        target &&
+        target.closest &&
+        target.closest(
+          '.xhs-typo-formatted, .xhs-typo-title-formatted, .xhs-typo-author-banner, #xhs-typo-share-toast, #xhs-typo-helper-host'
+        )
       ) {
         return;
+      }
+      if (m.addedNodes?.length === 1 && m.addedNodes[0]?.id === 'xhs-typo-share-toast') {
+        continue;
+      }
+      if (m.removedNodes?.length === 1 && m.removedNodes[0]?.id === 'xhs-typo-share-toast') {
+        continue;
       }
     }
     scheduleSync();
@@ -235,33 +326,86 @@ export async function startTypographyRuntime(adapter) {
   const observeRoot = document.body || document.documentElement;
   observer.observe(observeRoot, { childList: true, subtree: true });
 
-  // Keyboard shortcuts: share/send shortcuts (capture phase) + Alt+R / Alt+P / Alt+W
+  // Keyboard shortcuts: live probe mode + share/comment send + Alt+1..4 / Alt+R / P / W / M
   window.addEventListener(
     'keydown',
     (e) => {
+      if (shortcutProbeState.active) {
+        if (e.key === 'Control' || e.key === 'Alt' || e.key === 'Shift' || e.key === 'Meta') {
+          return;
+        }
+        const matchedId = matchPluginShortcut(e);
+        if (matchedId) {
+          const alreadyPrevented = Boolean(e.defaultPrevented);
+          const isIme = Boolean(e.isComposing);
+          const editable = isEditableEventTarget(e, document);
+          const isEnterCombo = matchedId === 'Enter' || matchedId === 'Ctrl+Enter';
+          let status = 'ok';
+          let label = '已收到';
+          if (alreadyPrevented) {
+            status = 'blocked';
+            label = '页内已拦截';
+          } else if (isIme) {
+            status = 'warn';
+            label = '输入法占用';
+          } else if (editable && !isEnterCombo) {
+            status = 'warn';
+            label = '焦点在输入框';
+          }
+          const nextResults = {
+            ...shortcutProbeState.results,
+            [matchedId]: {
+              status,
+              label,
+              code: e.code || '',
+              key: e.key || '',
+            },
+          };
+          notifyShortcutProbeState({
+            results: nextResults,
+            lastEventText: `捕获到 ${matchedId}（key=${e.key}, code=${e.code || '无'}）→ ${label}`,
+          });
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation?.();
+        } else {
+          notifyShortcutProbeState({
+            lastEventText: `收到其他按键：key=${e.key}, code=${e.code || '无'}${e.altKey ? ' [Alt]' : ''}${e.ctrlKey ? ' [Ctrl]' : ''}`,
+          });
+        }
+        return;
+      }
+
+      if (e.repeat) return;
       handleShareKeydown(e, () => config, document);
       if (e.defaultPrevented) return;
-      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (isEditableEventTarget(e, document)) return;
 
-      if (e.key === 'r' || e.key === 'R') {
+      const altLetter = resolveAltLetterKey(e);
+      if (!altLetter) return;
+
+      if (altLetter === 'r') {
         e.preventDefault();
         const nextEnabled = !config.enabled;
         updateConfig({ enabled: nextEnabled });
         showShareToast(nextEnabled ? '已开启阅读排版优化' : '已暂停排版优化（原版样式）', document);
-      } else if (e.key === 'p' || e.key === 'P') {
+      } else if (altLetter === 'p') {
         e.preventDefault();
         const nextPure = !config.pureTextMode;
         updateConfig({ pureTextMode: nextPure, enabled: true });
         tour?.notifyAction('pure-text-toggled');
-        showShareToast(nextPure ? '已开启「纯享文字模式」' : '已关闭「纯享文字模式」', document);
-      } else if (e.key === 'w' || e.key === 'W') {
+        if (nextPure && config.lockPanelWidth) {
+          showShareToast('已开启「纯享文字模式」（关闭「不改变栏宽」后可隐藏左图并居中展宽）', document);
+        } else {
+          showShareToast(nextPure ? '已开启「纯享文字模式」' : '已关闭「纯享文字模式」', document);
+        }
+      } else if (altLetter === 'w') {
         e.preventDefault();
         const nextAuthor = !config.onlyAuthorComments;
         updateConfig({ onlyAuthorComments: nextAuthor, enabled: true });
         tour?.notifyAction('author-filter-toggled');
         showShareToast(nextAuthor ? '已开启「只看作者评论与回复」(Alt+W)' : '已关闭「只看作者」，显示全部评论', document);
-      } else if (e.key === 'm' || e.key === 'M') {
+      } else if (altLetter === 'm') {
         e.preventDefault();
         handleToggleVideoSound();
       }

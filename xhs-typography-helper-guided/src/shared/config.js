@@ -5,6 +5,9 @@
 
 export const STORAGE_KEY = 'xhs_typo_helper_guided_config_v1';
 
+export const EXPORT_SCHEMA = 'xhs-typography-helper-config';
+export const EXPORT_SCHEMA_VERSION = 1;
+
 export const LOCAL_FONT_FAMILY_NAME = 'XHS_Local_Custom_Font';
 
 export const FONT_PRESETS = [
@@ -121,7 +124,7 @@ export const DEFAULT_CONFIG = {
   // Note title & body
   noteTitleSize: 21,
   noteFontSize: 17,
-  noteFontWeight: 400,
+  noteFontWeight: 450,
   noteLineHeight: 1.85,
   noteLetterSpacing: 0.04,
   noteParaGap: 12,
@@ -142,11 +145,11 @@ export const DEFAULT_CONFIG = {
   commentGap: 14,
 
   // Fonts & Layout
-  fontFamilyPreset: 'system-sans',
+  fontFamilyPreset: 'kaiti',
   customFontFamily: '',
   localFontFileName: '',
   fontApplyScope: 'all', // 'all' | 'note-only'
-  lockPanelWidth: false,
+  lockPanelWidth: true,
   panelWidth: 520,
   modalMaxWidth: 1180,
   modalHeightVh: 92,
@@ -170,8 +173,8 @@ export const DEFAULT_CONFIG = {
   shareQuickSlots: DEFAULT_SHARE_SLOTS,
   detectedShareContacts: [],
   shareSendEnabled: true,
-  shareSendBindEnter: true,
-  shareSendBindShiftEnter: true,
+  shareSendBindCtrlEnter: true,
+  commentSendEnabled: true,
   shareShowToast: true,
 
   // UI state
@@ -290,6 +293,115 @@ export function extractProfileSnapshot(cfg) {
   return snap;
 }
 
+export function buildConfigExportPayload(cfg) {
+  const safe = sanitizeConfig(cfg);
+  return {
+    schema: EXPORT_SCHEMA,
+    schemaVersion: EXPORT_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    current: extractProfileSnapshot(safe),
+    savedProfiles: safe.savedProfiles.map((p) => ({
+      id: p.id,
+      name: p.name,
+      savedAt: p.savedAt,
+      data: { ...p.data },
+    })),
+  };
+}
+
+export function parseConfigImportPayload(rawInput, currentConfig = DEFAULT_CONFIG) {
+  let parsed = rawInput;
+  if (typeof rawInput === 'string') {
+    const trimmed = rawInput.trim();
+    if (!trimmed) {
+      return { ok: false, error: '导入文件内容为空。' };
+    }
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return { ok: false, error: '无法解析 JSON 文件，请确认文件格式未损坏。' };
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, error: '导入文件格式不正确：根节点必须是 JSON 对象。' };
+  }
+
+  if (parsed.schema !== EXPORT_SCHEMA) {
+    return {
+      ok: false,
+      error: `不支持的配置文件类型（schema 不匹配），请使用本插件导出的 JSON 文件。`,
+    };
+  }
+
+  const version = Number(parsed.schemaVersion);
+  if (!Number.isInteger(version) || version < 1 || version > EXPORT_SCHEMA_VERSION) {
+    return {
+      ok: false,
+      error: `不支持的配置版本号（schemaVersion: ${parsed.schemaVersion}），请升级插件后重试。`,
+    };
+  }
+
+  if (!parsed.current || typeof parsed.current !== 'object' || Array.isArray(parsed.current)) {
+    return { ok: false, error: '导入文件缺少 current 排版配置对象。' };
+  }
+
+  const base = sanitizeConfig(currentConfig);
+  const pickedCurrent = {};
+  PROFILE_DATA_KEYS.forEach((k) => {
+    if (k in parsed.current) {
+      pickedCurrent[k] = parsed.current[k];
+    }
+  });
+
+  const sanitizedCurrent = sanitizeConfig({ ...base, ...pickedCurrent });
+  const currentPatch = extractProfileSnapshot(sanitizedCurrent);
+
+  const hasSavedProfiles = Array.isArray(parsed.savedProfiles);
+  const importedProfiles = hasSavedProfiles
+    ? sanitizeSavedProfiles(parsed.savedProfiles).map((p) => {
+        const mergedProfileData = sanitizeConfig({ ...base, ...p.data });
+        const cleanedData = {};
+        PROFILE_DATA_KEYS.forEach((k) => {
+          if (k in p.data) cleanedData[k] = mergedProfileData[k];
+        });
+        return { ...p, data: cleanedData };
+      })
+    : base.savedProfiles;
+
+  const localLoadedName = (base.localFontFileName || '').trim();
+  const missingLocalFontsSet = new Set();
+  if (
+    currentPatch.fontFamilyPreset === 'local-file' &&
+    currentPatch.localFontFileName &&
+    currentPatch.localFontFileName !== localLoadedName
+  ) {
+    missingLocalFontsSet.add(currentPatch.localFontFileName);
+  }
+  importedProfiles.forEach((p) => {
+    if (
+      p.data?.fontFamilyPreset === 'local-file' &&
+      p.data?.localFontFileName &&
+      p.data.localFontFileName !== localLoadedName
+    ) {
+      missingLocalFontsSet.add(p.data.localFontFileName);
+    }
+  });
+
+  const patch = {
+    ...currentPatch,
+    ...(hasSavedProfiles ? { savedProfiles: importedProfiles } : {}),
+  };
+
+  return {
+    ok: true,
+    patch,
+    profileCount: hasSavedProfiles ? importedProfiles.length : 0,
+    hasSavedProfiles,
+    missingLocalFonts: Array.from(missingLocalFontsSet),
+  };
+}
+
 function sanitizeSavedProfiles(rawProfiles) {
   if (!Array.isArray(rawProfiles)) return [];
   return rawProfiles
@@ -386,8 +498,8 @@ export function sanitizeConfig(raw) {
     shareQuickSlots: sanitizeShareSlots(merged.shareQuickSlots),
     detectedShareContacts: sanitizeDetectedContacts(merged.detectedShareContacts),
     shareSendEnabled: merged.shareSendEnabled !== false,
-    shareSendBindEnter: merged.shareSendBindEnter !== false,
-    shareSendBindShiftEnter: merged.shareSendBindShiftEnter !== false,
+    shareSendBindCtrlEnter: merged.shareSendBindCtrlEnter !== false,
+    commentSendEnabled: merged.commentSendEnabled !== false,
     shareShowToast: merged.shareShowToast !== false,
 
     showFab: merged.showFab !== false,

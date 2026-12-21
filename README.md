@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/version-v1.1.0-ff2442?style=flat-square" alt="Version v1.1.0" /></a>
+  <a href="https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/version-v1.2.0-ff2442?style=flat-square" alt="Version v1.2.0" /></a>
   <a href="https://microsoftedge.microsoft.com/addons/detail/lkgnjnkjjkogfhfnpmeeagkdbkghbinp"><img src="https://img.shields.io/badge/Edge%20Add--ons-Available-0078d4?style=flat-square" alt="Edge Add-ons Available" /></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Tampermonkey-f97316?style=flat-square" alt="Platform" /></a>
   <a href="PRIVACY.md"><img src="https://img.shields.io/badge/privacy-100%25%20Local-16a34a?style=flat-square" alt="100% Local Privacy" /></a>
@@ -15,8 +15,8 @@
 
 <p align="center">
   <b>独立调节正文与评论排版</b>：标题 / 正文字号 · 字重 · 字体 · 行距 · 字间距 · 段落与评论间距<br />
-  长段智能呼吸分段 · 纯享文字模式 · 只看作者评论 · 本机字体导入 · 护眼底色与微空格 · 100% 本地运行<br />
-  <sub>附带：快捷分享给指定好友（Beta，<code>Alt + 1~4</code>）</sub>
+  长段智能呼吸分段 · 纯享文字模式 · 只看作者评论 · 本机字体与 JSON 配置导入导出 · 快捷键占用检测 · 100% 本地运行<br />
+  <sub>默认楷体 / 字重 450 / 保留原生栏宽 · 评论区 <code>Enter</code> 发送 · 快捷分享给好友（Beta，<code>Alt + 1~4</code> + <code>Ctrl + Enter</code>）</sub>
 </p>
 
 <p align="center">
@@ -43,13 +43,14 @@
 <details open>
 <summary><b>01　Microsoft Edge Add-ons 商店 · 一键安装（首选）</b></summary>
 
-`v1.1.0` 已在 Microsoft Edge 官方扩展商店正式上架，支持一键安装与自动更新，无需手动解压或开启开发者模式：
+`v1.2.0` 已同步打包（Edge 官方扩展商店当前已上架，等待新版本审核更新后自动推送；支持一键安装，无需手动解压或开启开发者模式）：
 
 1. **打开商店详情页**：点击前往 [**小红书阅读排版助手（新手引导版）· Edge Add-ons**](https://microsoftedge.microsoft.com/addons/detail/lkgnjnkjjkogfhfnpmeeagkdbkghbinp)（发布者：`anyvolunteer`，CRX ID：`lkgnjnkjjkogfhfnpmeeagkdbkghbinp`，Store ID：`0RDCKDZW5GML`）。
 2. **一键添加扩展**：点击右上角 **「获取」** → 弹窗确认 **「添加扩展」**，等待安装完成。
 3. **固定图标并开始使用**：建议在浏览器工具栏将扩展图标固定（弹窗与页面内面板实时同步）。打开或刷新 `https://www.xiaohongshu.com` 并点开任意笔记：
-   - 进入页面约 `350 ms` 后会自动弹出 **5 步交互式新手引导**；
-   - 常用快捷键：**`Alt + R`**（开/关排版对比原版）、**`Alt + P`**（纯享文字模式）、**`Alt + W`**（只看作者评论）、**`Alt + M`**（开关视频声音）。
+   - 进入页面约 `350 ms` 后会自动弹出 **5 步交互式新手引导**（可随时跳过）；
+   - 默认启用 **楷体 + 字重 450 + 不改变栏宽**（保留原生弹窗宽高比例），并支持顶部 **「导出 / 导入」JSON 配置**；
+   - 常用快捷键：**`Alt + R`**（开/关排版对比原版）、**`Alt + P`**（纯享文字模式）、**`Alt + W`**（只看作者评论）、**`Alt + M`**（开关视频声音）、**`Enter`**（评论区发送）、**`Ctrl + Enter`**（分享确认框发送）。
 
 > [!TIP]
 > Chrome 用户请使用下方 **02 油猴脚本** 或 **03 导入扩展压缩包**。
@@ -70,7 +71,7 @@
 - **来源二：GitHub Raw 一键直装**
   - [`xhs-typography-helper-guided.user.js`](https://raw.githubusercontent.com/anyvolunteer/xhs-typography-helper/main/xhs-typography-helper-guided/dist/xhs-typography-helper-guided.user.js)
 - **来源三：Releases 手动下载导入**
-  - 前往 [**Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0) 下载 `.user.js`，在脚本管理器中选择「管理面板 → 实用工具 / 导入」（或拖入浏览器 / 新建脚本粘贴后 `Ctrl + S` 保存），刷新小红书页面即可。
+  - 前往 [**Releases v1.2.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.2.0) 下载 `.user.js`，在脚本管理器中选择「管理面板 → 实用工具 / 导入」（或拖入浏览器 / 新建脚本粘贴后 `Ctrl + S` 保存），刷新小红书页面即可。
 
 </details>
 
@@ -79,7 +80,7 @@
 
 适合 Chrome 用户或希望离线安装的用户，已基于真实登录态桌面 Chrome / Edge 完整实测：
 
-1. **下载扩展压缩包**：前往 [**GitHub Releases v1.1.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.1.0)，下载 `xhs-typography-extension-guided-v1.1.0.zip`。
+1. **下载扩展压缩包**：前往 [**GitHub Releases v1.2.0**](https://github.com/anyvolunteer/xhs-typography-helper/releases/tag/v1.2.0)，下载 `xhs-typography-extension-guided-v1.2.0.zip`。
 2. **解压到固定文件夹**：将 `.zip` 解压到一个不会被误删的本地目录，确认目录内**直接包含 `manifest.json`**、`content.js`、`popup.html` 等文件。
 3. **打开扩展管理页**：在地址栏输入并回车：
    - **Edge**：`edge://extensions/`
@@ -165,10 +166,11 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 ### 04　纯享文字模式与栏宽自适应
 
 - **纯享文字模式（`Alt + P`）**：隐藏左侧图片区并将阅读栏居中展宽，像电子书一样读长文（检测到视频笔记 `data-type="video"` 时自动保护不隐藏画面）。
-- **多源本机字体**：支持内置中文字体预设、Local Font Access API 扫描本机已安装字体，以及导入本地 `.ttf / .otf / .woff2`（存入 `IndexedDB` 持久生效），支持 `400–600` 字重调节。
+- **多源本机字体**：内置中文字体预设（`v1.2.0` 起新安装默认 **楷体**、字重 **450**），支持 Local Font Access API 扫描本机已安装字体及导入本地 `.ttf / .otf / .woff2`（存入 `IndexedDB` 持久生效），支持 `400–600` 字重调节。
+- **配置导入导出（JSON）**：面板顶部「我的保存方案」栏新增 **「导出 / 导入」** 按钮，可一键备份或恢复当前排版参数及最多 3 个已保存方案（不含好友昵称、引导状态与悬浮球位置）；若导入的配置引用了本地字体文件，未在当前设备导入同名文件时会给出明确提示并安全回退。
 
 > [!IMPORTANT]
-> **只想优化文字排版，不想改变小红书弹窗原本的宽度？** 在 **「字体栏宽」** 标签页开启 **「不改变栏宽」** 开关即可——插件会保留小红书原生的响应式弹窗宽高与图文栏比例，仅生效字体、字号、字重、行距与段落呼吸优化。
+> **`v1.2.0` 起默认开启「不改变栏宽」**，优先保留小红书原生的响应式弹窗宽高与图文栏比例，仅生效字体、字号、字重、行距与段落呼吸优化。如需加宽阅读栏或使用 `Alt + P` 隐藏左图居中展宽，在 **「字体栏宽」** 标签页关闭 **「不改变栏宽」** 即可。
 
 | `Alt + P` 纯享文字模式居中单栏长文阅读 | 开启「不改变栏宽」保留原生弹窗尺寸 |
 | :---: | :---: |
@@ -179,7 +181,7 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 > [!TIP]
 > 小红书原生「分享至」浮层在点击其他区域时会自动收起，因此 Beta 版采用 **「先点击探测 → 再打开小红书分享面板 → 列表自动刷新 → 点击保存」** 的非阻塞侦听流程。
 
-在 **「分享」** 标签页完成绑定后，浏览任意笔记直接按 **`Alt + 1~4`** 即可自动选中目标好友（例如 **`保保存`**），再按 **`Enter`** 发送（留言框聚焦时使用 **`Shift + Enter`**，避免误触换行）。
+在 **「分享」** 标签页完成绑定后，浏览任意笔记直接按 **`Alt + 1~4`** 即可自动选中目标好友（例如 **`保保存`**），再按 **`Ctrl + Enter`** 发送（留言框内按普通 `Enter` 可正常换行；评论区发送使用 **`Enter`**，两者互不冲突）。
 
 <details>
 <summary><b>展开 4 步好友绑定与实测截图</b></summary>
@@ -187,7 +189,7 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 1. 点击 **「开始探测好友」**，按钮变为红色 **`停止探测 (30s)`**，插件开始后台监听；
 2. 点击笔记右下角 **「分享」** 图标打开原生浮层，插件毫秒级捕获好友头像与昵称并回填到面板；
 3. 选择槽位（如 `Alt + 1`）、点选好友昵称、开启 **「启用快捷分享给指定好友 (Beta)」** 并点击 **「保存」**；
-4. 之后在任意笔记按 **`Alt + 1`** 自动打开分享并选中好友，按 **`Enter`** 发送。
+4. 之后在任意笔记按 **`Alt + 1`** 自动打开分享并选中好友，按 **`Ctrl + Enter`** 发送。
 
 | 步骤 1：进入 30s 侦听 | 步骤 2：自动捕获并刷新好友列表 |
 | :---: | :---: |
@@ -205,19 +207,22 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 
 | 快捷键 | 功能 | 说明 |
 | :--- | :--- | :--- |
-| **`Alt + R`** | 排版总开关（开 / 关） | 秒级在原版密排与优化排版间对比切换 |
-| **`Alt + P`** | 纯享文字模式 | 隐藏左侧图片并居中宽屏读长文（视频笔记自动保护跳过） |
+| **`Alt + R`** | 排版总开关（开 / 关） | 秒级在原版密排与优化排版间对比切换（兼容 `e.code` 与非文本控件焦点） |
+| **`Alt + P`** | 纯享文字模式 | 隐藏左侧图片并居中宽屏读长文（需先关闭「不改变栏宽」；视频笔记自动保护跳过） |
 | **`Alt + W`** | 只看作者评论与回复 | 仅保留含作者标记的楼层并高亮作者边框 |
-| **`Alt + M`** | 一键开关视频声音 | 同步切换视频笔记播放器静音 / 有声状态 |
+| **`Alt + M`** | 一键开关视频声音 | 单击防抖同步视频播放器静音 / 有声（`v1.2.0` 修复长按/Toast 重绘导致的音频卡顿） |
 | **`Alt + 1~4`** | 快捷分享给指定好友（Beta） | 需先在「分享」页探测绑定并点击「保存」，且开启总开关 |
-| **`Enter` / `Shift + Enter`** | 触发分享确认框「发送」 | 留言框聚焦时仅 `Shift + Enter` 触发，不干扰输入换行 |
+| **`Ctrl + Enter`** | 触发分享确认框「发送」 | 仅作用于好友分享弹窗（默认开启，可独立开关；`v1.2.0` 已移除 `Shift + Enter` 与分享 `Enter` 开关） |
+| **`Enter`** | 评论区确认发送 | 默认开启（可独立开关）；`Shift + Enter` 保留换行，中文输入法选词与空内容不误发 |
+
+> **快捷键占用检测**：在悬浮面板 **「高级」** 标签页点击 **「开始检测」**，逐个按下上述快捷键即可实时确认页内是否收到、是否被网页/输入法拦截（检测期间会临时拦截动作不误触发）。受浏览器安全沙盒限制，插件无法静默枚举操作系统或外部软件的全局热键；若检测时按下完全无反应，则多半被外部软件占用。
 
 ---
 
 ## 使用边界与实测说明
 
-- **已真机实测**：桌面端 Chrome / Edge 浏览器扩展（Manifest V3）在真实登录态 `https://www.xiaohongshu.com/*` 页面完成实测，正文与评论区独立调节、智能呼吸分段（保留原生 `span.note-text` 防 Vue 补丁冲突）、纯享文字模式、护眼底色、字体导入与快捷分享均按实测结果记录。
-- **已上架 Edge 商店**：`v1.1.0` 已在 [**Microsoft Edge Add-ons 商店**](https://microsoftedge.microsoft.com/addons/detail/lkgnjnkjjkogfhfnpmeeagkdbkghbinp) 正式上架（CRX ID：`lkgnjnkjjkogfhfnpmeeagkdbkghbinp`，Store ID：`0RDCKDZW5GML`，发布者：`anyvolunteer`），支持一键安装与自动更新。
+- **已真机实测（v1.1.0 核心）& 模拟验证（v1.2.0 新增）**：`v1.1.0` 桌面端 Chrome / Edge 扩展在真实登录态 `https://www.xiaohongshu.com/*` 页面完成实测（正文/评论排版、智能呼吸分段、纯享文字模式、护眼底色、字体导入与快捷分享）；`v1.2.0` 新增的 JSON 导入导出、新默认值、`Ctrl + Enter` / `Enter` 发送分流、`Alt + M` 防抖及快捷键占用检测已通过 `26/26` 单元测试与本地浏览器沙盒模拟实测，待用户在真实登录态视频笔记及评论区复核体感。
+- **已上架 Edge 商店**：`v1.1.0` 已在 [**Microsoft Edge Add-ons 商店**](https://microsoftedge.microsoft.com/addons/detail/lkgnjnkjjkogfhfnpmeeagkdbkghbinp) 正式上架（CRX ID：`lkgnjnkjjkogfhfnpmeeagkdbkghbinp`，Store ID：`0RDCKDZW5GML`，发布者：`anyvolunteer`），`v1.2.0` 将同步提交更新审核。
 - **尚未真机测试**：油猴脚本版（`.user.js` / Greasy Fork `#611660`）已同步构建并发布，但尚未完成完整真机实测；如遇兼容异常请优先切换回 **01 Edge 扩展商店** 或 **03 导入扩展压缩包**。
 - **隐私与权限**：全部设置与导入字体仅保存在浏览器本地（扩展存储 / `IndexedDB`），不上传任何账号信息、笔记内容或阅读记录，详见 [`PRIVACY.md`](PRIVACY.md)。
 
@@ -257,25 +262,22 @@ typst compile docs/developer-manual.typ docs/developer-manual.pdf
 
 ## TODO
 
-- [ ] **导出预设**：把当前设置或已保存的方案导出为 JSON 文件，方便备份和换电脑复用（顺带留好导入接口）。
-- [ ] **按阅读栏宽度自适应字号**：根据阅读栏的实际宽度与浏览器显示比例动态计算字号，让不同屏幕、不同窗口宽度下每行字数和大小都比较舒服。
-- [ ] **默认开启「不改变栏宽」**：目前 `lockPanelWidth` 默认关闭；后续计划改为默认开启，优先保留小红书原生的弹窗和栏宽比例，有需要的用户再手动打开栏宽调节。
+- [x] **导出 / 导入预设（JSON）**：`v1.2.0` 已支持导出与导入当前排版参数及已保存方案（不含好友昵称、引导状态与悬浮球位置），本地字体仅记录文件名并提示缺失。
+- [ ] **按阅读栏宽度自适应字号**（暂缓）：根据阅读栏的实际宽度与浏览器显示比例动态计算字号。
+- [x] **默认开启「不改变栏宽」**：`v1.2.0` 已将 `DEFAULT_CONFIG.lockPanelWidth` 改为 `true`（同时默认字体改为楷体、默认字重改为 `450`）。
 
 <details>
-<summary><b>展开实现思路</b></summary>
+<summary><b>展开实现说明</b></summary>
 
-1. **导出预设**
-   - 复用 `src/shared/config.js` 里的 `PROFILE_DATA_KEYS` 和 `extractProfileSnapshot()`，只导出排版参数和方案名称，不包含快捷分享好友、引导状态和悬浮球位置等本地信息。
-   - JSON 带 `schema` 和 `schemaVersion` 字段，通过 `Blob` + `URL.createObjectURL` 触发下载，扩展和油猴都能直接用，不需要额外申请 `downloads` 权限。
-   - 如果方案用了本地导入的字体文件，只保留文件名作提示，不把几 MB 的字体二进制塞进 JSON；以后做导入时，找不到同名文件就提示重新导入或回退到默认字体。
+1. **导出 / 导入预设（已完成）**
+   - 复用 `src/shared/config.js` 里的 `PROFILE_DATA_KEYS` 和 `extractProfileSnapshot()`，通过 `buildConfigExportPayload()` / `parseConfigImportPayload()` 读写带 `schema` 与 `schemaVersion` 的 JSON 文件（`Blob` + `URL.createObjectURL`，无需额外 `downloads` 权限）。
+   - 如果配置引用了本地字体文件，只保留文件名作提示；导入时若当前浏览器未加载同名文件则提示并安全回退默认字体。
 
-2. **按阅读栏宽度自适应字号**
-   - 增加字号模式开关（`fixed` / `relative`），默认先兼容现有固定 `px` 模式；切到相对模式后，滑块值作为基准字号，界面上同步显示换算后的实际 `px`。
-   - 用 `ResizeObserver` 监听 `.interaction-container` 实际宽度（比直接加 `container-type: inline-size` 更稳，不容易影响小红书原生的滚动和 `sticky` 定位），再配合上下限做平滑换算（窄窗口收敛，纯享宽屏自然放大）。
-   - 行高（无单位）、字间距（`em`）和表情高度（`1.2em`）会跟着 `font-size` 自动等比变化；监听回调加 `100–150 ms` 防抖，避免拖动窗口时频繁重写样式。
+2. **按阅读栏宽度自适应字号（暂缓）**
+   - 后续如启动再采用 `ResizeObserver` 监听 `.interaction-container` 宽度并配合防抖换算字号。
 
-3. **默认开启「不改变栏宽」**
-   - 将 `DEFAULT_CONFIG.lockPanelWidth` 从 `false` 改为 `true`，只影响新安装用户，已保存的老配置保持原样；同时更新手册说明和相关默认值测试。
+3. **默认开启「不改变栏宽」（已完成）**
+   - 已将 `DEFAULT_CONFIG.lockPanelWidth` 改为 `true`，只影响新安装用户或恢复默认时，已保存的老配置保持原样。
 
 </details>
 
@@ -288,7 +290,7 @@ xhs-typography-helper/
 ├── README.md                               # 仓库主说明文档
 ├── PRIVACY.md                              # 隐私政策（100% 本地运行）
 ├── LICENSE                                 # MIT 开源协议
-├── xhs-typography-helper-guided/           # 主版本（含可跳过的新手引导）
+├── xhs-typography-helper-guided/           # 唯一主版本（含可跳过的新手引导）
 │   ├── src/
 │   │   ├── shared/                         # 核心排版、分段、字体、评论筛选、引导与快捷分享模块
 │   │   ├── extension/                      # Manifest V3 扩展入口与弹窗 UI
@@ -300,14 +302,10 @@ xhs-typography-helper/
 │   │   └── developer-manual.typ / .pdf     # 开发者架构手册
 │   ├── scripts/                            # build.mjs / generate-icons.mjs / make-video.mjs
 │   └── tests/                              # 排版引擎单元测试与预览测试页
-└── xhs-typography-helper/                  # 无引导版本（不含 onboarding.js）
-    ├── src/                                # 同步核心模块
-    ├── dist/                               # 构建产物（MV3 扩展目录 + .user.js）
-    ├── scripts/                            # build.mjs / generate-icons.mjs
-    └── tests/                              # 排版引擎单元测试与预览测试页
+└── release-assets/                         # GitHub Release 产物与发布说明
 ```
 
-> 开发者备注：仓库内另保留无首次引导浮窗的 `xhs-typography-helper/` 目录，仅作备用源码参考。
+> `v1.2.0` 起已移除仓库内的无引导备用版，统一维护 `xhs-typography-helper-guided/`（首次引导支持随时一键跳过）。
 
 ---
 

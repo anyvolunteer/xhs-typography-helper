@@ -3,17 +3,29 @@ import assert from 'node:assert/strict';
 
 import {
   DEFAULT_CONFIG,
+  EXPORT_SCHEMA,
+  EXPORT_SCHEMA_VERSION,
   MAX_SAVED_PROFILES,
+  buildConfigExportPayload,
   extractProfileSnapshot,
   formatCustomFontStack,
+  parseConfigImportPayload,
   resolveFontFamilyCss,
   sanitizeConfig,
 } from '../src/shared/config.js';
 import { buildNoteCss } from '../src/shared/cssBuilder.js';
-import { isEditableEventTarget, matchShareContact, startShareContactProbe } from '../src/shared/shareShortcuts.js';
+import {
+  detectInternalShortcutConflicts,
+  handleShareKeydown,
+  isEditableEventTarget,
+  matchPluginShortcut,
+  matchShareContact,
+  resolveAltLetterKey,
+  startShareContactProbe,
+} from '../src/shared/shareShortcuts.js';
 import { applyCjkAsciiSpacing, buildParagraphPlan, tokenizeText } from '../src/shared/smartBreak.js';
 import { inferFontFormat } from '../src/shared/localFonts.js';
-import { applyVideoSoundMode, toggleVideoSound } from '../src/shared/videoAudio.js';
+import { applyVideoSoundMode, getActiveMediaAnchor, toggleVideoSound } from '../src/shared/videoAudio.js';
 import {
   ONBOARDING_STEPS,
   createTourState,
@@ -54,6 +66,7 @@ test('buildNoteCss generates scoped rules for note, comments, width, and local @
   const css = buildNoteCss(
     {
       ...DEFAULT_CONFIG,
+      lockPanelWidth: false,
       noteFontSize: 19,
       commentFontSize: 16,
       panelWidth: 580,
@@ -176,6 +189,7 @@ test('sanitizeConfig validates v1.1 advanced fields', () => {
 test('buildNoteCss outputs font-weight, pureTextMode, readingTheme, and autoAdaptByLength rules', () => {
   const css = buildNoteCss({
     ...DEFAULT_CONFIG,
+    lockPanelWidth: false,
     noteFontWeight: 500,
     pureTextMode: true,
     autoAdaptByLength: true,
@@ -428,6 +442,247 @@ test('startShareContactProbe detects contacts opened after probing starts and su
   assert.equal(cancelled, true);
   assert.equal(probe3.isActive(), false);
   probe2.cancel();
+});
+
+test('v1.2.0 defaults: lockPanelWidth on, kaiti font, 450 weight, Ctrl+Enter share, Enter comment', () => {
+  assert.equal(DEFAULT_CONFIG.lockPanelWidth, true);
+  assert.equal(DEFAULT_CONFIG.fontFamilyPreset, 'kaiti');
+  assert.equal(DEFAULT_CONFIG.noteFontWeight, 450);
+  assert.equal(DEFAULT_CONFIG.shareSendEnabled, true);
+  assert.equal(DEFAULT_CONFIG.shareSendBindCtrlEnter, true);
+  assert.equal(DEFAULT_CONFIG.commentSendEnabled, true);
+  assert.equal('shareSendBindEnter' in DEFAULT_CONFIG, false);
+  assert.equal('shareSendBindShiftEnter' in DEFAULT_CONFIG, false);
+
+  const sanitized = sanitizeConfig({});
+  assert.equal(sanitized.lockPanelWidth, true);
+  assert.equal(sanitized.fontFamilyPreset, 'kaiti');
+  assert.equal(sanitized.noteFontWeight, 450);
+  assert.equal(sanitized.shareSendBindCtrlEnter, true);
+  assert.equal(sanitized.commentSendEnabled, true);
+});
+
+test('buildConfigExportPayload and parseConfigImportPayload round-trip safely and flag missing local fonts', () => {
+  const sourceCfg = sanitizeConfig({
+    ...DEFAULT_CONFIG,
+    noteFontSize: 22,
+    fontFamilyPreset: 'local-file',
+    localFontFileName: 'MyFont.woff2',
+    readingTheme: 'sage-green',
+    detectedShareContacts: ['私密好友A'],
+    onboardingCompleted: true,
+    fabRight: 188,
+    savedProfiles: [
+      {
+        id: 'p1',
+        name: '阅读方案',
+        savedAt: 1000,
+        data: { ...extractProfileSnapshot(DEFAULT_CONFIG), noteFontSize: 20, readingTheme: 'warm-paper' },
+      },
+    ],
+  });
+
+  const payload = buildConfigExportPayload(sourceCfg);
+  assert.equal(payload.schema, EXPORT_SCHEMA);
+  assert.equal(payload.schemaVersion, EXPORT_SCHEMA_VERSION);
+  assert.equal('detectedShareContacts' in payload.current, false);
+  assert.equal('onboardingCompleted' in payload.current, false);
+  assert.equal('fabRight' in payload.current, false);
+  assert.equal(payload.savedProfiles.length, 1);
+
+  const json = JSON.stringify(payload);
+  const parsed = parseConfigImportPayload(json, {
+    ...DEFAULT_CONFIG,
+    localFontFileName: '',
+    detectedShareContacts: ['保留本地好友'],
+  });
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.patch.noteFontSize, 22);
+  assert.equal(parsed.patch.readingTheme, 'sage-green');
+  assert.equal(parsed.profileCount, 1);
+  assert.deepEqual(parsed.missingLocalFonts, ['MyFont.woff2']);
+  assert.equal('detectedShareContacts' in parsed.patch, false);
+
+  assert.equal(parseConfigImportPayload('{bad json').ok, false);
+  assert.equal(parseConfigImportPayload(JSON.stringify({ schema: 'other', schemaVersion: 1, current: {} })).ok, false);
+  assert.equal(
+    parseConfigImportPayload(JSON.stringify({ schema: EXPORT_SCHEMA, schemaVersion: 99, current: {} })).ok,
+    false
+  );
+});
+
+test('isEditableEventTarget ignores range/checkbox controls and resolveAltLetterKey supports e.code fallback', () => {
+  const rangeEvt = {
+    target: { tagName: 'INPUT', type: 'range', isContentEditable: false },
+    composedPath: () => [{ tagName: 'INPUT', type: 'range', isContentEditable: false }],
+  };
+  const checkboxEvt = {
+    target: { tagName: 'INPUT', type: 'checkbox', isContentEditable: false },
+    composedPath: () => [{ tagName: 'INPUT', type: 'checkbox', isContentEditable: false }],
+  };
+  const textEvt = {
+    target: { tagName: 'INPUT', type: 'text', isContentEditable: false },
+    composedPath: () => [{ tagName: 'INPUT', type: 'text', isContentEditable: false }],
+  };
+  assert.equal(isEditableEventTarget(rangeEvt, null), false);
+  assert.equal(isEditableEventTarget(checkboxEvt, null), false);
+  assert.equal(isEditableEventTarget(textEvt, null), true);
+
+  assert.equal(resolveAltLetterKey({ altKey: true, key: 'Process', code: 'KeyM' }), 'm');
+  assert.equal(resolveAltLetterKey({ altKey: true, key: 'R', code: 'KeyR' }), 'r');
+  assert.equal(matchPluginShortcut({ ctrlKey: true, key: 'Enter', code: 'Enter' }), 'Ctrl+Enter');
+  assert.equal(matchPluginShortcut({ key: 'Enter', code: 'Enter' }), 'Enter');
+  assert.equal(matchPluginShortcut({ altKey: true, key: '1', code: 'Digit1' }), 'Alt+1');
+
+  const conflicts = detectInternalShortcutConflicts({
+    shareQuickSlots: [
+      { enabled: true, hotkey: 'Alt+1' },
+      { enabled: true, hotkey: 'Alt+1' },
+    ],
+  });
+  assert.equal(conflicts.length, 1);
+});
+
+test('handleShareKeydown maps Ctrl+Enter to share send and Enter to comment send (with toggles & IME guard)', () => {
+  let shareClicks = 0;
+  let commentClicks = 0;
+  let shareOpen = true;
+
+  const mockShareBtn = {
+    disabled: false,
+    style: {},
+    offsetParent: {},
+    getBoundingClientRect: () => ({ width: 64, height: 32 }),
+    click() {
+      shareClicks += 1;
+    },
+  };
+  const mockSharePopup = {
+    style: {},
+    offsetParent: {},
+    getBoundingClientRect: () => ({ width: 280, height: 220 }),
+    querySelectorAll() {
+      return [mockShareBtn];
+    },
+  };
+  const mockCommentSendBtn = {
+    disabled: false,
+    textContent: '发送',
+    style: {},
+    offsetParent: {},
+    classList: { contains: () => false },
+    getAttribute: () => null,
+    closest: () => null,
+    getBoundingClientRect: () => ({ width: 56, height: 32 }),
+    click() {
+      commentClicks += 1;
+    },
+  };
+  const mockCommentScope = {
+    querySelectorAll(sel) {
+      if (sel.includes('submit') || sel === 'button') return [mockCommentSendBtn];
+      return [];
+    },
+  };
+  const mockCommentInput = {
+    tagName: 'DIV',
+    id: 'content-textarea',
+    isContentEditable: true,
+    textContent: '写的真好！',
+    getAttribute: (name) => (name === 'contenteditable' ? 'true' : null),
+    matches: (sel) => sel === '#content-textarea',
+    closest: (sel) => (sel.includes('engage-bar') ? mockCommentScope : null),
+    querySelector: () => null,
+  };
+  const mockDoc = {
+    body: null,
+    activeElement: mockCommentInput,
+    querySelector(sel) {
+      if (sel === '.share-popup-container') return shareOpen ? mockSharePopup : null;
+      if (sel.includes('footer-btn') || sel.includes('footer-action')) return shareOpen ? mockShareBtn : null;
+      if (sel.includes('#noteContainer .engage-bar')) return mockCommentScope;
+      return null;
+    },
+  };
+
+  const makeKeyEvent = (overrides) => {
+    let prevented = false;
+    let stopped = false;
+    return {
+      key: 'Enter',
+      code: 'Enter',
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      isComposing: false,
+      repeat: false,
+      target: mockCommentInput,
+      composedPath: () => [mockCommentInput],
+      preventDefault() {
+        prevented = true;
+      },
+      stopPropagation() {
+        stopped = true;
+      },
+      get prevented() {
+        return prevented;
+      },
+      get stopped() {
+        return stopped;
+      },
+      ...overrides,
+    };
+  };
+
+  // Share popup open: Ctrl+Enter sends share; plain Enter does NOT send share or comment
+  const shareCtrlEnter = makeKeyEvent({ ctrlKey: true });
+  handleShareKeydown(shareCtrlEnter, () => ({ ...DEFAULT_CONFIG, shareShowToast: false }), mockDoc);
+  assert.equal(shareClicks, 1);
+  assert.equal(commentClicks, 0);
+  assert.equal(shareCtrlEnter.prevented, true);
+
+  const sharePlainEnter = makeKeyEvent({});
+  handleShareKeydown(sharePlainEnter, () => ({ ...DEFAULT_CONFIG, shareShowToast: false }), mockDoc);
+  assert.equal(shareClicks, 1);
+  assert.equal(commentClicks, 0);
+
+  // Share popup closed: Enter sends comment; Shift+Enter & IME & disabled toggle do NOT send
+  shareOpen = false;
+  const commentEnter = makeKeyEvent({});
+  handleShareKeydown(commentEnter, () => ({ ...DEFAULT_CONFIG, shareShowToast: false }), mockDoc);
+  assert.equal(commentClicks, 1);
+  assert.equal(commentEnter.prevented, true);
+
+  handleShareKeydown(makeKeyEvent({ shiftKey: true }), () => ({ ...DEFAULT_CONFIG, shareShowToast: false }), mockDoc);
+  handleShareKeydown(makeKeyEvent({ isComposing: true }), () => ({ ...DEFAULT_CONFIG, shareShowToast: false }), mockDoc);
+  handleShareKeydown(
+    makeKeyEvent({}),
+    () => ({ ...DEFAULT_CONFIG, commentSendEnabled: false, shareShowToast: false }),
+    mockDoc
+  );
+  handleShareKeydown(makeKeyEvent({ repeat: true }), () => ({ ...DEFAULT_CONFIG, shareShowToast: false }), mockDoc);
+  assert.equal(commentClicks, 1);
+
+  // Empty comment box does NOT click submit
+  mockCommentInput.textContent = '   ';
+  handleShareKeydown(makeKeyEvent({}), () => ({ ...DEFAULT_CONFIG, shareShowToast: false }), mockDoc);
+  assert.equal(commentClicks, 1);
+});
+
+test('getActiveMediaAnchor prefers xgplayer root over video element', () => {
+  const player = { id: 'xg' };
+  const video = { id: 'vid' };
+  const docWithXg = {
+    querySelector: (sel) => (sel === '#noteContainer .xgplayer' ? { classList: { contains: () => false }, querySelector: () => null, ...player } : null),
+    querySelectorAll: () => [video],
+  };
+  const docVideoOnly = {
+    querySelector: () => null,
+    querySelectorAll: (sel) => (sel === '#noteContainer video' ? [video] : []),
+  };
+  assert.equal(getActiveMediaAnchor(docWithXg).id, 'xg');
+  assert.equal(getActiveMediaAnchor(docVideoOnly), video);
 });
 
 

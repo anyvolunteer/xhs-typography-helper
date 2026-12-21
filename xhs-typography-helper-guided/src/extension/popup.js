@@ -10,7 +10,9 @@ import {
   READING_THEMES,
   STORAGE_KEY,
   STYLE_PRESETS,
+  buildConfigExportPayload,
   extractProfileSnapshot,
+  parseConfigImportPayload,
   sanitizeConfig,
 } from '../shared/config.js';
 import { readFontFileAsDataUrl } from '../shared/localFonts.js';
@@ -37,12 +39,15 @@ const shareSlotsEl = document.getElementById('shareSlots');
 const shareScanStatusEl = document.getElementById('shareScanStatus');
 const contactChipsEl = document.getElementById('contactChips');
 
-function flashSavedFeedback(msg) {
+function flashSavedFeedback(msg, durationMs = 2600) {
   savedFeedbackEl.textContent = msg;
+  savedFeedbackEl.classList.toggle('hidden', !msg);
   if (savedFeedbackTimer) clearTimeout(savedFeedbackTimer);
+  if (!msg) return;
   savedFeedbackTimer = setTimeout(() => {
     savedFeedbackEl.textContent = '';
-  }, 1800);
+    savedFeedbackEl.classList.add('hidden');
+  }, durationMs);
 }
 
 function renderSavedProfiles() {
@@ -416,6 +421,62 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   currentConfig = sanitizeConfig(DEFAULT_CONFIG);
   render();
   chrome.storage.local.set({ [STORAGE_KEY]: currentConfig });
+});
+
+document.getElementById('exportConfigBtn').addEventListener('click', () => {
+  const payload = buildConfigExportPayload(currentConfig);
+  const json = JSON.stringify(payload, null, 2);
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const dateTag = new Date().toISOString().slice(0, 10);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `xhs-typography-config-${dateTag}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  flashSavedFeedback('已导出排版配置 JSON');
+});
+
+document.getElementById('importConfigInput').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const res = parseConfigImportPayload(text, currentConfig);
+    if (!res.ok) {
+      flashSavedFeedback(`导入失败：${res.error}`, 5000);
+      return;
+    }
+    saveConfig({ ...res.patch, enabled: true });
+    if (res.missingLocalFonts.length > 0) {
+      flashSavedFeedback(
+        `已导入（提示：未检测到本地字体 ${res.missingLocalFonts.join('、')}，将回退默认）`,
+        6000
+      );
+    } else {
+      flashSavedFeedback(
+        res.hasSavedProfiles
+          ? `已导入配置及 ${res.profileCount} 个方案`
+          : '已导入当前排版配置',
+        3600
+      );
+    }
+  } catch (err) {
+    flashSavedFeedback(`导入失败：${err?.message || '读取文件出错'}`, 5000);
+  }
+});
+
+document.getElementById('openShortcutCheckBtn')?.addEventListener('click', async () => {
+  saveConfig({ activeTab: 'advanced' });
+  const res = await sendToActiveXhsTab({ type: 'XHS_TYPO_OPEN_PANEL', tab: 'advanced' });
+  if (res.noTab) {
+    chrome.tabs.create({ url: 'https://www.xiaohongshu.com/explore' });
+  } else {
+    window.close();
+  }
 });
 
 document.getElementById('confirmRenameBtn').addEventListener('click', () => {

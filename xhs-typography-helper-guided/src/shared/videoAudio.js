@@ -28,6 +28,13 @@ export function findXgPlayerControl(doc = document) {
   };
 }
 
+export function getActiveMediaAnchor(doc = document) {
+  const xg = findXgPlayerControl(doc);
+  if (xg?.player) return xg.player;
+  const videos = findActiveVideos(doc);
+  return videos[0] || null;
+}
+
 export function applyVideoSoundMode(mode, doc = document) {
   if (!mode || mode === 'native') return 0;
   const shouldMute = mode === 'muted';
